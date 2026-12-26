@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eşik</title>
+<style>
+body{margin:0;background:#07080a;color:#d8d3c4;font:16px/1.45 Georgia,serif}
+main{max-width:620px;margin:auto;padding:8px}
+#top{display:flex;gap:6px}
+canvas{width:72%;image-rendering:pixelated;border:3px solid #2a2d33}
+#panel{flex:1;background:repeating-conic-gradient(#2b323d 0 25%,#272e38 0 50%) 0 0/6px 6px;border:3px ridge #6b5a48;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 4px}
+#disp{background:#0b0a08;color:#ffab2e;font:bold 17px monospace;text-align:center;border:3px inset #888;padding:8px 2px;width:90%;white-space:pre-line}
+button{font:bold 14px Georgia,serif;background:#b9b6ab;color:#16171a;border:3px outset #e8e4d8;padding:8px;cursor:pointer;margin:2px}
+button:active{border-style:inset;background:#f0972a}
+#panel button{width:92%}
+#text{background:#111318;border-top:2px solid #444;padding:10px;min-height:90px;margin-top:6px;white-space:pre-line}
+#btns{display:flex;flex-wrap:wrap;justify-content:center}
+main{padding:5px}#c{flex:none;align-self:flex-start;margin:0 auto}#text{min-height:0;padding:6px 8px;margin-top:4px;font-size:14px;line-height:1.3}#btns button{padding:6px 7px;font-size:13px}
+</style></head><body><main>
+<div id="top"><canvas id="c" width="160" height="220"></canvas><div id="panel"><div id="disp"></div><div id="side"></div></div></div>
+<div id="text"></div><div id="btns"></div>
+</main>
+<div id="title" style="position:fixed;inset:0;z-index:9;background:#050607;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;overflow:auto;text-align:center">
+<h1 style="margin:auto 0 0;font-size:54px;letter-spacing:14px;color:#ffab2e;text-shadow:3px 3px #6a1c10">EŞİK</h1><div>Güneş delirdi. Kapıyı kime açacaksın?</div>
+<canvas id="tc" width="120" height="120" style="width:210px;flex:none"></canvas><div id="tt" style="max-width:340px;white-space:pre-line"></div>
+<div id="tb" style="display:flex;flex-direction:column;width:230px;margin-bottom:auto"></div></div>
+<script>
+// Ad|k/e|kapı|kimsin|nereden|neden|dışarıda ne gördün|ailen|alınca|reddedilince
+const P=`Nermin Teyze|k|Evladım, açar mısın? Dizlerim tutmuyor artık.|Nermin ben, iki sokak aşağıda otururdum. Emekli terziyim.|Evden valla. Tavan sıcaktan çatırdayınca durulmadı.|Suyum bitti yavrum. Bir bardak su, başka derdim yok.|Güneş öyle bir doğdu ki... Kuşlar düştü, gözümle gördüm.|Oğlum Ankara'da. Telefon çekmiyor, aklım hep onda.|Allah razı olsun. Ayakkabımı çıkarayım hemen.|Canın sağ olsun... Kendi annen olsa açardın ama.
+Serkan|e|Abi bi açsana ya, bahçede bayılcam.|Serkan. Kuryeyim, yani kuryeydim.|Karşı mahalleden. Motor yolda eridi resmen, şaka değil.|Gölge arıyorum abi, başka ne olacak?|Asfalt kaynıyordu. Bi adam öylece duruyodu güneşte, hiç kıpırdamadan.|Ev arkadaşım vardı. Ekmek almaya çıktı, dönmedi.|Adamsın ya. Valla unutmam bunu.|İyi be. Umarım sana da kapı açan olmaz.
+Elif|k|Pardon... rahatsız ediyorum ama içeride yer var mı?|Elif. Hemşireyim, devlet hastanesinde.|Nöbetten. Üç gündür eve gidemedim zaten.|Yanık sarmayı bilirim. İşinize yararım, söz.|Acil servis doldu taştı. Sonra bir anda kimse gelmez oldu.|Annemle babam köyde. İyidirler herhalde... iyidirler.|Teşekkür ederim. İlk yardım çantam yanımda.|Anlıyorum. Siz de haklısınız, kime güveneceksiniz.
+Hasan Amca|e|Selamünaleyküm. Kimse yok mu?|Hasan. Kırk yıl fırıncılık yaptım şu mahallede.|Fırından. Un çuvallarının arasında sabahladım.|Yanımda iki somun var, paylaşırız.|Gece bir ses duydum, rahmetli karımın sesiydi. Açmadım kepengi.|Kızım Almanya'da. En son "baba evden çıkma" dedi.|Berhudar ol. Ekmeği de al şöyle.|Peki evlat. Ekmeğin birini kapıya bırakıyorum.
+Zeynep|k|Hişt! Açın çabuk, bahçede biri var sanki.|Zeynep. Üniversitede okuyorum, yani okuyordum.|Yurttan. Elektrik gidince herkes dağıldı.|Telefonumun şarjı bitti, ben de bittim açıkçası.|Arkadaşım camdan güneşe baktı, bir daha gözünü kırpmadı.|Annem her saat arardı. İki gündür aramıyor.|Oh be... Ağlayacağım galiba, kusura bakmayın.|Ya lütfen... Tamam. Tamam, gidiyorum.
+Murat|e|Komşu, bak kavga istemiyorum, sadece bu gece.|Murat. Alt sokaktaki tesisatçı.|Alt sokaktan. Bizim ev güneye bakıyor, fırın gibi.|Tesisattan anlarım. Su deposunu hallederim size.|Aşağıda bir köpek havlıyordu. Sonra insan gibi "dur" dedi.|Boşandım abi ben. Kimsem yok, rahat ol.|Eyvallah. Şu vanaları bir göstersene.|Borun patlayınca ararsın, diyeceğim de telefon yok.
+Ayşe|k|İyi akşamlar, çocuk sesi duydunuz mu hiç buralarda?|Ayşe. İlkokul öğretmeniyim.|Okuldan. Servisi bekledik, hiç gelmedi.|Öğrencilerimi ailelerine teslim ettim, sıra bana geldi.|Otobüs durağında herkes aynı yöne bakıyordu. Öyle durmuşlardı.|Kedim evde kaldı. Saçma ama en çok ona üzülüyorum.|Çok sağ olun. Gürültü yapmam, söz.|Peki. Bir çocuk gelirse ona açın, olur mu?
+Kemal|e|Aç kardeşim, resmi görevliyim.|Kemal. Mahalle muhtarıyım, seçimden tanırsın.|Muhtarlıktan. Defterlere bakıyordum.|Mahalle güvenliği benden sorulur, girmem lazım yani.|Bekçiyi gördüm, kaldırımda gülüyordu. Tek başına.|Hanım yazlıkta. Orası serindir inşallah.|Güzel. Bu iyiliği deftere yazacağım.|Bunu toplantıda konuşacağız!
+Derya|k|Ay çok pardon, tipim kaymış, kuaförüm aslında ben.|Derya. Köşedeki salon benimdi.|Dükkândan. Cam patladı, kepenk de inmedi.|Valla yalnız kalmaktan delirdim, biriyle konuşayım.|Müşterim vardı, saçı yanıyordu, "ne güzel" diyordu.|Ablamla küstük. Keşke arasaydım, neyse.|Canımsın! Saçını da keserim bi ara.|Ay iyi, ne diyeyim. Kalpsiz.
+Yusuf Dede|e|Evladım... yol bitmiyor bu yaşta.|Yusuf. Emekli makinistim.|İstasyondan yürüdüm. Trenler rayda kaldı.|Tansiyon ilacım bitti, oturayım biraz.|Ben seksen yaşındayım, güneşin batıdan parladığını ilk gördüm.|Torunum var, Mert. Resmi cebimde, bak.|Ömrüne bereket. Sana tren hikâyesi anlatırım.|Olsun evladım. Korkmak ayıp değil.
+Büşra|k|Kapıyı açmasanız da olur, bi konuşalım yeter... yok, açın.|Büşra. Eczacı kalfasıyım.|Eczaneden. Yağma başlayınca arkadan kaçtım.|Çantamda güneş yanığı kremi, ağrı kesici var.|Bir kadın eczanenin camına yüzünü dayadı, yarım saat gülümsedi.|Nişanlım askerde. Haber yok.|Sağ olun ya, ilaçları masaya diziyorum.|Tamam... Krem lazım olursa geçmiş olsun.
+Tolga|e|Kanka aç, ciddiyim, peşimde bir tip var.|Tolga. Oyun yayıncısıyım, gülme.|Netkafeden. Jeneratör bitene kadar oradaydım.|Kaçıyorum işte, plan falan yok bende.|Sokakta bir adam benim sesimle "kanka" diyordu. Tüylerim diken.|Annemlerle yaşıyorum. Kapıyı açmadılar... haklılar belki.|Kral! Nöbet bende bu gece.|Yuh. NPC gibi adamsın.
+Sevgi|k|Merhaba canım, ben börek yapmıştım da... şaka, açsana.|Sevgi. Karşıdaki sarı evden.|Evden. Perdeler tutuştu, söndürdüm ama duman kaldı.|Kocam horlardı, sessizliğe alışamadım. Ev çok sessiz.|Komşum verandada güneşleniyordu. Gece de oradaydı.|Kocam marketten dönmedi. Kapıda not bıraktım ona.|Ay sağ ol. Mutfağa bakayım, bir şeyler çıkarırım.|Kocam gelirse burada yok dersin artık.
+Cem|e|İyi geceler. Sakin konuşacağım, panik yok.|Cem. Lise fizik öğretmeniyim.|Kütüphaneden. Güneş patlamalarını araştırıyordum.|Hesabıma göre iki hafta dayanırsak hava serinler.|Işık tuhaftı. Gölgeler yanlış tarafa düşüyordu.|Bekârım. Balığım vardı, su kaynamış.|Teşekkürler. Camları alüminyumla kaplayalım.|Mantıklı bir karar. Benim için kötü ama.
+Gülsüm|k|Kızım, oğlum, kim varsa... bir ses ver.|Gülsüm. Pazarda zeytin satarım.|Pazardan. Tezgâhı bıraktım kaçtım, ömrümde ilk.|Kalbim sıkışıyor, loş bir yer lazım.|Gündüz vakti horoz gibi bağıran adamlar gördüm.|Üç çocuk büyüttüm, üçü de uzakta.|Sağ ol evladım, zeytin getirdim bak.|Zeytinim de gidiyor o zaman.
+Okan|e|Usta, ışığın yanıyor, yok deme.|Okan. Taksiciyim.|Köprünün orada arabayı bıraktım. Lastik yola yapıştı.|Benzin yok, ev uzak. Bu kadar basit.|Arka koltuğa biri bindi, kapı hiç açılmadan.|Kızım annesiyle. Haftada bir görüyordum zaten.|Helal. Taksimetre kapalı, rahat ol.|Bahşişsiz müşteri gibisin, hadi eyvallah.
+Pınar|k|Lütfen ışığı kısın, gözlerim çok acıyor... dışarıdan yani.|Pınar. Grafik tasarımcıyım.|Evden. Klima patladı, ev arkadaşım panikledi.|İki gündür uyumadım. Sadece uyumak istiyorum.|Reklam panosundaki yüz bana baktı gibi geldi. Uykusuzluktandır.|Ailem İzmir'de. Deniz kaynıyor diyorlardı.|Kanepe yeter bana, gerçekten.|Peki... Verandada kıvrılırım.
+Rıza|e|Hemşerim, bir yudum su be.|Rıza. İnşaatta bekçiyim.|Şantiyeden. Vinç sıcaktan eğildi.|Gece gölgede yürüdüm, sabah burada buldum kendimi.|Ustabaşı toprağı kazıyordu, elleriyle. Seslendim, duymadı.|Memlekette hanım, beş baş hayvan.|Eyvallah hemşerim, kapıyı ben beklerim.|Su da mı yok be kardeşim.
+İrem|k|Şey, merhaba. Ben yan evdeki, tanıdınız mı?|İrem. Yeni taşındım, o yüzden bilmezsiniz.|Yan evden. Kapım kilitlendi, anahtar içeride kaldı.|Tek başıma sabahı edemem, o kadar.|Gözetleme deliğinden bir göz gördüm. İçeri bakıyordu.|Arkadaşlarım grup kurmuştu. En son "güneşe bakma" yazdılar.|Komşuluk ölmemiş. Teşekkürler.|Tanışmamız da böyle oldu işte.
+Fikret|e|Açın, aşı ekibindeyim... yok ya, yalan, sadece üşüdüm. Üşüdüm, düşün.|Fikret. Muhasebeciyim.|Ofisten. Arşivde dosyaların arasında kaldım.|Arşiv buz gibiydi, yolda yandım. Şaşırdım kaldım.|Müdürüm gömleğini ütülüyordu, ütü fişte değildi.|Eşim "gelme" dedi telefonda. Sesi onun muydu bilmiyorum.|Minnettarım. Erzak hesabını ben tutarım.|Bunu gider hanesine yazıyorum.`.split("\n").map(s=>s.split("|"));
+const SLIP=`Ben... ben de insanım. Senin gibi. Aynı senin gibi.
+Annemin adı Anne.|Güneş çok iyi davranıyor. Çok iyi.
+Evim... kapıların arkasında bir yer.
+Su içmeyi severim. İnsanlar sever.
+Seni daha önce gördüm. Uyurken.
+Kaç kişisiniz içeride? Sadece merak.
+Yorgunum, yorgunum, yorgunum. Böyle denir, değil mi?
+Adımı az önce söylemiştin. Söylemedin mi? Söyleyeceksin.
+Dün yarın gibi sıcaktı.
+Ailem içeride. Seninle. Yani... olabilir.
+Ben aç değilim. Henüz.
+Kapıyı sen açınca daha kibar oluyor.
+Gülümsemem doğru mu duruyor?
+Nefes alıyorum. Bak. Şimdi alıyorum.
+Güzel koku geliyor içeriden. Kaç kişilik?`.split(/\n|\|/);
+const SIGN=["Dişler","Tırnaklar","Gözler","Nefes","Gölge"];
+const R=[["Al bak, iii. Sarı işte, çaydan.","Diş mi? Peki... dişçiye gidemedim epeydir.","Ciddi misin? Tamam, aaa.","Bak bak, utanacak halim kalmadı."],["Ellerim pis, kusura bakma.","Tırnaklarım mı? Nasıl istersen.","Al, göster dedin gösterdim.","Çitlere tutuna tutuna geldim, ondandır."],["Gözüme ışık tutma ya, acıyor.","Uykusuzum, normaldir herhalde.","Bakıyorum işte, ne görüyorsun?","Ağladım biraz, ondan."],["Camına mı hohlayayım? Çocuk gibi.","Hııh... oldu mu?","Nefesim kokuyorsa söyleme.","Yol yordu, al sana nefes."],["Feneri tut bakalım.","Gölgem mi? Bu devirde her şey soruluyor.","Yana çekiliyorum, bak.","Tamam ama acele et, bahçe ürkütücü."]];
+const POST=[["Posta! Kıyamet de olsa dağıtırım. Ziyaretçiler insan kılığında geliyor.","Şimdilik iki belirti biliyoruz: bembeyaz kusursuz dişler ve topraklı tırnaklar.","Tek belirti herkeste olabilir. İki tanesi varsa sakın alma. Günde dört kez bakabilirsin, fener pili o kadar.","İşini de sor: insan bildiği işi şaşırmaz. Akşam evdekileri dinle; iki kişi aynı adı söylüyorsa ciddiye al."],["Yine ben. Ayakkabımın tabanı eridi, sorma.","Yeni belirti: gözler kan çanağı.","Ama uykusuz insanın da gözü kızarır, dikkat et."],["Karşı sokaktakiler yanlış kişiye açmış. Ses yok şimdi.","Yeni belirti: camda nefes izi bırakmıyorlar.","Hohlamasını iste, cama bak."],["Mektup azaldı, kötü haber çoğaldı.","Yeni belirti: gölgeleri yok.","Fenerini tut, yere bak."],["Bu son turum galiba. Radyo, yarın hava dönecek diyor.","Bildiğin her şeyi kullan. Konuşmalarına da kulak ver, bazen dilleri sürçüyor.","Bir gece daha dayan. Hakkını helal et."]];
+const Q=["Kimsin?","Nereden geliyorsun?","Neden buradasın?","Dışarıda ne gördün?","Ailen nerede?"];
+
+Q.push("Yanında ne var?","En son ne yedin?","Sana neden güveneyim?");
+// yanında|yemek|güven|sinir|akşam
+const X=`Dikiş kutum. İğne iplik her devirde lazım.|Dün bir dilim ekmek, zeytinle.|Güvenme yavrum, gözünü aç. Ben de öyle yapardım.|Ayakta öleyim de vicdanın rahat etsin!|Gel söküğünü dikeyim, elim boş durmasın.
+Boş kurye çantası. İçinde bi gofret vardı, yedim.|Gofret işte. Sayılırsa.|Abi güvenme de acı bari ya.|Bu kapının adresini unutmam ben!|Abi bu koltuk var ya, beş yıldız.
+Sargı bezi, makas, iki serum.|Hastane kantininden bayat simit.|Nabzına bakayım, sen de benimkine bak.|Yarın yaralanınca beni ararsın!|Uyu sen, ateşi olana ben bakarım.
+Somunlar, bir de hanımın fotoğrafı.|Kendi ekmeğimden. Taş gibi olmuş.|Kırk yıl veresiye verdim, kimse aç kalmadı.|Yazıklar olsun, ekmeğimi yiyen mahalle!|Maya olsa sabaha sıcak ekmek yapardım.
+Sırt çantam. Ders notu falan, komik di mi?|Cips. İki gün önce.|Bilmiyorum ya. Ben de size güvenemiyorum.|İnşallah bir gün siz de dışarıda kalırsınız!|Annemi rüyamda gördüm, iyiydi.
+İngiliz anahtarı. Korkma, boru için.|Konserve fasulye, soğuk soğuk.|Üç yıldır komşuyuz, bakkalda selam verdin.|Senin su vanan nerede biliyorum ben!|Depoda üç günlük su kaldı, haberin olsun.
+Yoklama defteri. Bırakamadım.|Çocuklardan kalan bisküvi.|Yirmi beş veli güvendi bana.|Sizi çok ayıpladım, gerçekten.|Defterdeki isimleri sayıyorum, eksik çok.
+Anahtarlar. Bütün mahallenin.|Hanımın dolmasından, son tabak.|Mühürlü kâğıtlarda imzam var!|Sizin evin yedek anahtarı bende, unutmayın!|Gündem bir: nöbet. Gündem iki: tuvalet.
+Makas, tarak, bi de ruj. Öncelikler.|Sakız yutmuş olabilirim.|Saçını kestiren adama güvenirsin, ben keserim.|Çirkin öl emi!|Aynaya bakmayın, hepimiz rezaletiz.
+Cep saatim, ilaç kutum.|Yoğurt. Ekşimişti galiba.|Bu yaştan sonra kime zararım olur?|Büyüğünü kapıda bırakan iflah olmaz!|Saati kurdum. Zaman hâlâ yürüyor.
+Krem, hap, bir de termometre.|Eczanedeki öksürük şekerleri.|İlaçların hepsini size veririm, alın bakın.|Ateşin çıkınca kıvranırsın, görürsün!|Herkes kırk ikide, henüz normal.
+Powerbank. Boş ama moral veriyor.|Netkafede tost, efsaneydi.|Kanka kötü olsam bu kadar saçmalar mıyım?|Kapını herkese söyleyeceğim, herkese!|İnternet gelirse beni uyandırın.
+Börek tepsisi. Boş, hazırlıkmış gibi.|Kendi böreğimden, üç gün önce.|Kocam bana güvenirdi canım.|Börek yok size, hiç olmayacak!|Sofrayı kurdum, biri eksik gibi.
+Fizik kitabı, pusula. Pusula dönüyor.|Fıstık. Hesaplı tüketiyorum.|Güvenme, test et. Bilim bu.|İstatistiksel olarak pişman olacaksınız!|Güneş yarın yedi derece kayacak, not ettim.
+Bir teneke zeytin.|Zeytin yavrum, başka ne olacak.|Teraziyi hiç eksik tartmadım.|İki gözün önüne aksın emi!|Dua ettim, hepinize tek tek.
+Levye, bir de dikiz aynası süsü.|Benzinlikten kraker.|Binlerce yolcu taşıdım, hepsi sağ indi.|Plakanı alırım senin, kapı numaranı yani!|Radyoda bi tek parazit, parazitte de konuşma var.
+Tablet, kalemi kayıp.|Kuru makarna kemirdim.|Güvenmek zorunda değilsin, sadece yat diyeceksin.|Uyuma sakın bu gece, uyuma!|Duvara sizi çizdim, bakmak ister misin?
+Düdük, el feneri, tespih.|Soğan ekmek be hemşerim.|Bekçiyim ben, kapı beklemek işim.|Sabaha bu kapı yerinde durmaz!|Bahçeyi dinliyorum, siz yatın.
+Telefon, şarj aleti, terlik.|Dondurma, erimeden.|Bahçemiz bitişik, horlamanı biliyorum.|Çiti yıkarım, o zaman görürsün komşuluğu!|Camlar ince, bizim evden ses geliyor.
+Hesap makinesi ve konserve açacağı.|Ton balığı, hesaba yazdım.|Yalanım ortaya çıktı bile, gerisi dürüst.|Bunun faturası ağır olacak!|Erzak altı gün yeter, kişi başı az.`.split("\n").map(s=>s.split("|"));
+const L=s=>s.trim().split("\n");
+const ANG=L(`Açsana lan!
+İnsan değil misiniz siz?
+Kapıyı tekmelemeden açın!
+Gece döneceğim, yalnız gelmem.
+Arka camınız ne tarafta?
+Uyuyunca görüşürüz.
+Herkese erzak sakladığınızı söylerim!
+Seni unutmayacağım, sesin aklımda.
+Ölürsem günahım boynuna!
+Bu verandada yatarım, çıkınca konuşuruz.
+Korkak!
+Bir bardak suyu çok gördünüz ha?
+Elektrik kutusu dışarıda, bilin.
+Kapıya işaret koyuyorum, haberiniz olsun.
+Merhametiniz de eridi galiba.
+Yarın sen kapı çalarsın, görürüm.
+Delikten baktığını görüyorum!
+Tamam. Ama hakkım haram.
+Kilidin ucuzmuş, fark ettim.
+Pişman olacaksın, yemin ederim.`);
+const MON=L(`Kapı tahta. Tahta yorulur.
+Seni ezberledim.
+İçeridekilerden biri bana açacak.
+Nefesini duyuyorum. Güzel.
+Yarın yüzünü takıp gelirim.
+Annenin sesiyle gelsem açar mısın?
+Güneş seni de sevecek.
+Beklerim. Ben hiç sıkılmam.
+Pencereyi kapattın mı? Emin misin?
+Kaç kişi uyuyorsunuz, sayacağım.
+Kapıyı açman kibarlık olurdu. Şimdi kibarlık yok.
+Bu ses senin sesin olacak.
+Dişlerimi beğenmedin mi?
+Anahtar deliği küçük. Ben de küçülürüm.
+Gece kısa. Kapı ince.`);
+const ARR=L(`Çakıl yolda ağır ayak sesleri...
+Bahçe kapısı gıcırdadı.
+Islak zeminde şap şap bir ses.
+Uzakta bir siluet belirdi.
+Biri çite tutunarak yürüyor.
+Ampul titredi, biri yaklaşıyor.
+Ayağını sürüyen biri var.
+Posta kutusunun kapağı çarptı.
+Birisi kapı numaralarını sayıyor.
+Hızlı adımlar, sonra yavaşlıyor.
+Karanlıktan bir gölge ayrıldı.
+Mırıldanma sesi yaklaşıyor.
+Çitin dibinde biri öksürüyor.
+Ayakkabı gıcırtısı...
+Komşu bahçelere tek tek bakan biri.
+Adımlar tam kapının önünde duracak gibi.`);
+const MORE=[["Aaa... bademciğe de bakacak mısın?","Gülmemi mi istiyorsun şu halde?","Fırça bulan mı var?","Isırmam, korkma."],["Ojem vardı diyemem, yok.","Toz toprak her yer, ne bekliyorsun?","İki elimi de göstereyim.","Tırnak makasın varsa ver bari."],["Kırpmadan bakayım mı?","Güneşe bakmadım, yemin ederim.","Lens takıyordum, çıkardım.","Bu ışıkta kimin gözü düzgün?"],["Hoh... hah. Yeter mi?","Cam silinsin önce.","Astımım var, yavaş.","Buharı görmek sana iyi gelecekse..."],["Gölgem yorgun, benim gibi.","Feneri gözüme değil yere tut.","Dans da edeyim mi?","Ampulünüz zaten kör gibi."]];
+MORE.forEach((a,i)=>R[i].push(...a));
+["Zarfları kapıların altından atıyorum, cevap gelmiyor.","Bisikletin zinciri yandı, yürüyorum artık.","Karşı sokakta biri postacı kılığında geziyor. Şapkama bak, arması bende.","Kimseyi kızdırma demeyeceğim, ama kilidi iki kere çevir.","Senin adına mektup yok. İyi haber say."].forEach((t,i)=>POST[i].push(t));
+const WIN=[L(`Güneş iki katı büyümüş, gökyüzü turuncu.
+Kuşlar tek tek yere düşüyor.
+Uzakta bir evden duman yükseliyor.
+Karşı bahçede çamaşırlar tutuştu.
+Bir adam şemsiyeyle koşuyor.
+Sirenler çalıyor, sonra biri susuyor.`),L(`Arabalar yolun ortasında bırakılmış.
+Asfalt yumuşamış, lastikler gömülüyor.
+İnsanlar kaldırımda durmuş, güneşe bakıyor.
+Hiçbiri kıpırdamıyor. Saatlerdir.
+Market camı kırık, raflar boş.
+Biri aniden senin pencerene döndü.`),L(`Karşı ev yanıyor, söndüren yok.
+Sokakta sıra olmuşlar, hepsi aynı yöne yürüyor.
+Bir kadın alevlerin yanında el sallıyor.
+İtfaiye aracı boş, sireni açık.
+Küller kar gibi yağıyor.
+Gölgesi olmayan biri bankta oturuyor.`),L(`Gök kan kırmızı, gece mi gündüz mü belli değil.
+Çok uzun boylu, ince şekiller yürüyor.
+Sokak lambaları mum gibi eğilmiş.
+Biri ikinci kat penceresine boyu yetişip bakıyor.
+Köpekler sustu.
+Ufukta ikinci bir güneş doğuyor.`),L(`Bulutlar... günler sonra ilk kez.
+İlk damlalar cama vurdu.
+Duran insanlar yavaşça çöküyor.
+Uzun şekiller gölgelere çekiliyor.
+Bir çocuk camdan elini uzatıp yağmura tutuyor.
+Karşıda biri ışık yakıp söndürüyor. Hayatta.`)];
+
+// iş sorusu|bilen cevabı|şaşıran cevabı
+const JOB=`Teyze, iğneye ipliği nasıl geçirirsin?|Ucunu ıslatır, ışığa tutarım. Yaşlı göz işte.|İpliği iğnenin sivri ucuna bağlarım, sonra yutar.
+Kurye dediğin paketi kime teslim eder?|Adresteki kişiye, imza ya da kodla abi.|Kapı kimse ona. Kapı alır, kapı yer.
+Hemşire hanım, yanığa ilk ne yapılır?|Serin suyun altında bekletirsin, buz koymazsın.|Güneşe tutarsın, alışsın.
+Usta, sıcakta hamura ne olur?|Çabuk kabarır, kaçırırsan ekşir.|Hamur sıcakta donar, baltayla kesersin.
+Okulda vize mi vardı, neydi?|Vize, sonra final. İkisine de çalışmamıştım.|Vize yurt dışı için. Ben hiç dışarı... dışarıda doğdum.
+Musluk damlatıyorsa ilk ne yaparsın?|Vanayı kapatırım, sonra contaya bakarım.|Damlayı sayarım. Bitene kadar.
+Hocam, yedi kere sekiz?|Elli altı. Çocuklar hep burada takılır.|Elli dört. Ya da kapı. Kapı mı?
+Muhtar, ikametgâh belgesi ne işe yarar?|Nerede oturduğunu gösterir.|Güneşe veriyoruz, kızmasın diye.
+Saç boyasını nasıl çıkarırsın, yıkayarak mı?|Süresi dolunca durularsın, sonra bakım kremi.|Saçı komple çıkarırsın, sonra geri takarsın.
+Dede, tren nerede durur?|İstasyonda, bir de kırmızı sinyalde.|Tren durmaz evladım, biz yürürüz içinde.
+Ateşi çıkana ne verirsin?|Bol su, ılık duş, gerekirse ateş düşürücü.|Battaniyeye sarıp güneşe koyarım.
+Yayın açarken ilk neye bakarsın?|Mikrofona. Herkes "ses yok" yazıyor yoksa.|İzleyicilere. Pencerelerinden tek tek bakarım.
+Börek fırından ne zaman çıkar?|Üstü nar gibi kızarınca canım.|Börek çıkmaz. İçinde bekler.
+Hocam, su kaç derecede kaynar?|Deniz seviyesinde yüz derece.|Kaynamaz, üzülür.
+Zeytin ağaçtan toplanınca yenir mi?|Yenmez yavrum, acıdır, salamura ister.|Tatlıdır, çekirdeğiyle kemirirsin, toprağıyla.
+Taksici, kırmızı ışıkta ne yapılır?|Durulur. Gece bile, müşteri söylense de.|Kırmızıya doğru gidilir, sıcak olur.
+Logo yaptın, geri al tuşu ne?|Ctrl Z. Hayatımın tuşu.|Geri alınmaz. Hiçbir şey geri alınmaz.
+Bekçi abi, gece vardiyasında ne yaparsın?|Çay demler, saat başı tur atarım.|Toprağın altından sayarım gelenleri.
+Kolilerini yerleştirdin mi?|Yarısı duruyor, koli bandı her yerde.|Koliler beni yerleştirdi.
+Muhasebeci, gelirden gider çıkınca ne kalır?|Kâr kalır. Eksiyse zarar.|Kemik kalır.`.split("\n").map(s=>s.split("|"));
+const STORY=`Kırk yıl gelinlik diktim, kendiminkini hazır aldım.|İlk maaşımla motora kask aldım, anneme terlik.|İlk nöbetimde bayıldım. Hasta beni ayılttı.|Hanımla fırının önünde tanıştık, simit borcu vardı.|Bölümü babam seçti. Ben gemi kaptanı olacaktım.|Eski eşim "musluk kadar konuşmuyorsun" derdi.|Bir öğrencim bana "anne" demişti, sonra utandı.|Yönetici oldum çünkü toplantıya bir tek ben gittim.|Salonu ablamla açacaktık, para yüzünden küstük.|Bir keresinde treni bir kaplumbağa için yavaşlattım.|Nişan yüzüğüm bir beden büyük, bantla takıyorum.|En kalabalık yayınımda yedi kişi vardı. İkisi annem.|Kocam böreğin kenarını severdi, hep ona ayırırdım.|Balığın adı Newton'du.|Kocam öldü, pazara ertesi gün çıktım. Başka çarem yoktu.|Kızım taksimetreye oyuncak diye basardı.|İzmir'e dönecektim, "gelecek ay" deyip üç yıl oldu.|Gençken saz çalardım, bir teli kopunca bıraktım.|Buraya kimseyi tanımayayım diye taşınmıştım. Komik.|Yirmi yıl başkasının parasını saydım.`.split("|");
+const L2=s=>s.split("|");
+const TRUE=L2(`Gece uyandım, {n} karanlıkta ayakta duruyordu. Gözünü hiç kırpmadı.|{n} akşamdan beri bir yudum su içmedi. Bu sıcakta!|{n} aynanın önünden geçerken yüzünü sakladı.|{n} yatıyordu ama göğsü inip kalkmıyordu.|{n} bana adımı üç kere sordu.|Gece {n} sessizce kapının kilidiyle oynuyordu.|{n} ekmeği cebine koydu, hiç yemedi.|Mum yanarken {n} duvara hiç karaltı düşürmedi sanki.|{n} dün anlattığı memleketi bugün başka söyledi.|{n} duvara yüzünü dayayıp bir şeyler fısıldadı.`);
+const NEU=L2(`{n} horladı durdu, gözümü kırpmadım.|{n} gece ağladı, ailesini sayıkladı.|{n} suyunu benimle bölüştü. İyi insan bence.|{n} karanlıkta terliğime bastı, özür diledi. Olay bu.|Deliksiz uyumuşum, bir şey duymadım.|Dışarıdan bağırışlar geldi ama içerisi sakindi.|{n} kâbus gördü, ter içinde kalktı.|Herkes yerindeydi. İlk defa rahat ettim.`);
+const LIE=L2(`{n} tuhaf. Neden bilmiyorum. Onu dışarı koy.|{n} seni uyurken izledi. Ben de onu izledim. Bütün gece.|{n} insan değil. İnsan olan benim.|Gece {n} kapıyı açacaktı. Gönder, kalabalık olmayalım.|{n} güvenilmez. Sadece bana güven.|{n} çok nefes alıyor. Rahatsız edici.`);
+const HI=L2(`(Kanepede yer açıyor) Otur şöyle.|(Mumu yaklaştırıyor) Sen de uyuyamadın mı?|(Bardağına su koyuyor) Az kaldı, idareli iç.|(Battaniyeyi dizine çekiyor) Anlat bakalım.|(Sesini alçaltıyor) Gel, yanıma otur.|(Masadaki konserveyi açıyor) Aç mısın?`);
+const deck={},pick=a=>{let k=a[0]+a.length,d=deck[k];if(!d||!d.length)d=deck[k]=[...a].sort(()=>Math.random()-.5);return d.pop()};
+const chk=()=>Math.max(0,cf().c-(S.cd==S.day?S.cn:0)+(S.bon==S.day?1:0)-(S.pen==S.day?1:0)),useChk=()=>{if(S.cd!=S.day){S.cd=S.day;S.cn=0}S.cn++;store.set(S)};
+let winBase=null,jump=0,walk=null,mad=0,T,S,cur=null,mode=null,snd=true,ac,back=null;
+const $=id=>document.getElementById(id),rnd=n=>Math.random()*n|0;
+const store={get(){try{return JSON.parse(localStorage.getItem("esik2"))}catch(e){return null}},set(v){try{localStorage.setItem("esik2",JSON.stringify(v));return true}catch(e){return false}},del(){try{localStorage.removeItem("esik2")}catch(e){}}};
+let vol=1,bus,rev,nbuf;try{vol=+(localStorage.getItem("esiks")??1)}catch(e){}snd=vol>0;
+const sndName=()=>vol==1?"Normal":vol?"Kısık":"Kapalı";
+function nextSnd(){vol=vol==1?.45:vol?0:1;snd=vol>0;try{localStorage.setItem("esiks",vol)}catch(e){}if(bus)bus.gain.value=.6*vol;knock()}
+function audio(){if(!ac){ac=new AudioContext;bus=ac.createGain();bus.gain.value=.6*vol;let c=ac.createDynamicsCompressor();bus.connect(c).connect(ac.destination);
+let n=ac.sampleRate;nbuf=ac.createBuffer(1,n,n);let d=nbuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+let ir=ac.createBuffer(1,n*.7,n),e=ir.getChannelData(0);for(let i=0;i<e.length;i++)e[i]=(Math.random()*2-1)*Math.pow(1-i/e.length,3.5);
+rev=ac.createConvolver();rev.buffer=ir;let w=ac.createGain();w.gain.value=.22;rev.connect(w).connect(bus)}if(ac.state=="suspended"&&ac.resume)ac.resume();return ac.currentTime+.02}
+function env(src,t,d,v,wet){let a=ac.createGain();a.gain.setValueAtTime(.001,t);a.gain.linearRampToValueAtTime(v,t+.004);a.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(a);a.connect(bus);if(wet)a.connect(rev);src.start(t);src.stop(t+d+.02)}
+function tone(t,f,f2,d,v,type="sine",wet=1){let o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);env(o,t,d,v,wet)}
+function noise(t,f,d,v,type="lowpass",wet=1){let s=ac.createBufferSource(),q=ac.createBiquadFilter();s.buffer=nbuf;q.type=type;q.frequency.value=f;s.connect(q);env({connect:x=>q.connect(x),start:a=>s.start(a),stop:a=>s.stop(a)},t,d,v,wet)}
+// tahta kapı: gövde tokluğu + yumruk teması + tık
+function hit(t,v){let k=.92+Math.random()*.16;tone(t,165*k,72,.13,.75*v);tone(t,310*k,190,.06,.25*v,"triangle");noise(t,850*k,.07,.6*v);noise(t,2600,.014,.16*v,"bandpass")}
+function beep(f,d,t=0){if(!snd)return;try{let s=audio()+t;
+if(f==300){tone(s,392,392,.18,.12,"triangle");tone(s+.12,587,587,.3,.12,"triangle")}
+else if(f==110){tone(s,180,120,.3,.18,"triangle");noise(s,500,.12,.2)}
+else if(f==200){noise(s,1400,.05,.25,"bandpass");noise(s+.05,300,.25,.3);tone(s+.05,95,90,.5,.08,"sine",0)}
+else if(f==140){for(const[a,b]of[[2150,.14],[3240,.08],[1380,.06]])tone(s,a,a*.99,.6,b);noise(s+.35,900,.5,.1,"bandpass")}
+else if(f<=50){if(!t){tone(s,70,38,1.1,.45,"sawtooth");tone(s,74,41,1.1,.35,"sawtooth");noise(s,1800,.5,.2,"bandpass")}}
+else if(f==55){noise(s,650,.1,.55+Math.random()*.15);tone(s,110,60,.08,.3)}
+else hit(s,f==60?1.15:f==70?.7:.9)}catch(e){}}
+const knock=()=>{let t=0;for(const v of[.85,.7,.95]){beep(85,.1,t);t+=.2+Math.random()*.07}};
+function tick(){if(!snd)return;try{noise(audio(),3200,.018,.07,"bandpass",0)}catch(e){}}
+function btns(a,id="btns"){let e=$(id);e.innerHTML="";a.forEach(([l,f])=>{let b=document.createElement("button");b.textContent=l;b.onclick=()=>{tick();f()};e.append(b)})}
+const END=[3,6,9,12,15,18,20,22,24,26];
+`Gamze|k|Açar mısınız? Elimde kedi yok, söz.|Gamze. Veterinerim.|Klinikten. Hayvanları saldım, ben kaldım.|Isırık, kesik, hepsine bakarım.|Köpekler boş bir köşeye bakıp titriyordu.|Ablam Bursa'da. Sesli mesajı hâlâ dinliyorum.|Sağ olun, kapıyı hemen kapatın.|Bir köpeğe bile bunu yapmazdım.
+Halil|e|Abla, abi, bi el atın, süpürgeyle geldim.|Halil. Belediyede temizlik işçisiyim.|Meydandan. Süpürülecek şey kalmadı, hep kül.|Sokakları bilirim, nerede su var gösteririm.|Gece biri kaldırımı yalıyordu, düdük çaldım, güldü.|Üç kız bende. Hanımın yanındalar.|Allah razı olsun, paspası ben yaparım.|Sizin çöpü bile almam artık.
+Aslı|k|Selam, vardiyam bitmedi ama dünya bitti galiba.|Aslı. Lokantada garsonum.|Lokantadan. Soğuk hava deposunda saklandım.|Depo ısındı, mecbur çıktım.|Müşterinin biri boş tabağa çatal vurup duruyordu.|Babam küstü bana, yine de merak ediyorum.|Harika, bahşiş yerine nöbet tutarım.|Peki, hesabı sonra keseriz.
+Veli|e|Komşu, satır belimde ama niyetim temiz.|Veli. Kasabım.|Dükkândan. Buzdolapları durunca koku bastı.|Kurutulmuş et getirdim, haftalık yeter.|Vitrine biri dilini dayamıştı, saatlerce.|Hanım rahmetli, oğlan gurbette.|Eyvallah, satırı kapıda bırakayım.|Etimi de alıp gidiyorum.
+Sibel|k|Son durak burasıymış, açın hadi.|Sibel. Belediye otobüsü şoförüyüm.|Hattın sonundan. Yolcular inmedi, öyle oturdular.|Direksiyon başında üç gün geçti, ayaktayım zor.|Dikiz aynasında bir yolcu büyüyordu.|Oğlum ananesinde, orası dağ.|Oh, frene bastım sonunda.|Durakta beklerim, haberiniz olsun.
+Onur|e|Mis gibi çorba yaparım, kapıyı açana.|Onur. Aşçıyım, otel mutfağında.|Otelden. Asansörde bir gece kaldım.|Konserveden ziyafet çıkarırım.|Müdür fırının kapağını açıp içine gülümsüyordu.|Ailem Antep'te. Telefon sustu.|Ocağı gösterin, gerisi bende.|Aç kalın o zaman.`.split("\n").forEach(s=>P.push(s.split("|")));
+`Serum, pens, mama.|Kedi maması değil, merak etme.|Hayvanlar bana güveniyor.|Umarım bir köpek bile size bakmaz!|Hayvanlar onlardan kaçıyor, ölçü bu.
+Süpürge, düdük, eldiven.|Zeytin ekmek, vardiyada.|Yirmi yıl yerde ne bulduysam sahibine verdim.|Bu kapı kirli kalsın!|Düdük bende, bir şey olursa öttürürüm.
+Önlük, adisyon, çakmak.|Bayat baklava.|Hiç hesabı şişirmedim.|Cimriler!|Ayaklarım şişti ama içerisi güzel.
+Satır, tuz, kuru et.|Kavurma, soğuk.|Terazim şahit.|Kemiğiniz bile kalmaz!|Eti idareli kesiyorum.
+Bilet makinesi, termos.|Simit, iki gün önceki.|Yüzlerce insanı eve götürdüm.|Son otobüs sizsiz kalksın!|Gözümü kapatınca hâlâ yol görüyorum.
+Bıçak takımı, tuz, kekik.|Mercimek, soğuk soğuk.|Yemeğimi önce ben tadarım.|Tuzunuz kurusun!|Yarın çorba var, erken kalkın.`.split("\n").forEach(s=>X.push(s.split("|")));
+`Veteriner, zehirlenmiş köpeğe ilk ne bakarsın?|Nefesine ve diş etine.|Gülüp gülmediğine.
+Temizlikçi, ıslak yaprak nasıl süpürülür?|Sert süpürgeyle, bekletmeden.|Yaprak kendi gelir, çağırırsın.
+Garson, sıcak tabak nasıl taşınır?|Bezle, kenarından.|Avucumla. Acımaz.
+Kasap, satır körelince ne yaparsın?|Masatla bilerim.|Dişimle denerim.
+Şoför, yokuşta ilk neye bakarsın?|El frenine, vitese.|Yolcuların kaç kişi olduğuna.
+Aşçı, yemek tuzlu olursa?|Su ya da patates eklerim.|Daha çok tuz. Sonra tırnak.`.split("\n").forEach(s=>JOB.push(s.split("|")));
+STORY.push("İlk hastam bir kaplumbağaydı, hâlâ yaşıyor.","Çöpte bir nişan yüzüğü buldum, düğüne davet ettiler.","Bir müşteri evlenme teklifinde yüzüğü çorbaya düşürdü.","Babamdan kaldı dükkân, ilk gün bayıldım.","Gelin arabası bozulunca gelini otobüsle götürdüm.","İlk düğün yemeğimde pilavı yaktım, damat bayıldı buna.");
+POST[2].push("Salgın ekibi dört günde bir uğruyor, evden birini denek diye alıyor. Kimi vereceğini şimdiden düşün.");
+POST[0].push("Bir de: eski planlara göre çalışma odasının altında bodrum var. Kimseye söyleme. Kazdığın yön, kaderini belirler.");
+POST[0].push("Salonun ve yatak odasının camına dokun. Arkada da neler oluyor neler.");
+POST[0].push("İçeri aldıklarına “neler yaşadın” diye sor, her gün biraz anlatırlar. Sonuna kadar dinle: bazılarının hikâyesi bir yerde bozulur.");
+POST[0].push("Konuşmaya da kulak ver. Yaratıklar insanı taklit eder ama yemek, uyku, ter, aile gibi ufak şeylerde falso verir.");
+POST[0].push("Bir de gece biri “Evde tek misin?” diye soruyormuş. Evinde en az bir İNSAN olsun. Yoksa kapı onu tutmuyor.","Ona asla “tekim” deme.");
+["Kül yağıyor, adresler silinmiş.|Beden kontrolünü şüphelendiğine sakla.","Asfalt akıyor, karşıdan karşıya zor geçtim.|Geri çevirdiklerin sokakta konuşuyor.","Elektrik tümden gitti.|Karanlıkta göz parlıyorsa bakma.","Herkes aynı pencerelere bakıyor.|Bir gece daha. İçeridekilerin ifadesini tart.","Son mektup sende: bulut geliyormuş.|Bu gece sağ kalan kurtulur."].forEach(s=>POST.push(s.split("|")));
+// sokak|karşı ev|gökyüzü
+const VIEW=`Kuşlar tek tek kaldırıma düşüyor.|Karşı komşu Sultan Abla verandada çiçek suluyor.|Güneş iki katı büyümüş.
+Arabalar bırakılmış, insanlar güneşe bakıp duruyor.|Sultan Abla perdeye battaniye asıyor.|Güneşin etrafında ikinci bir halka var.
+Yangın var, söndüren yok.|Sultan Abla birini içeri aldı. İki gölge oturuyor.|Duman güneşi kapatamıyor.
+Upuzun şekiller lambaların arasında yürüyor.|Misafirinin boyu tavana değiyor. O gülümsüyor.|Ufukta ikinci güneş doğdu.
+İnsanlar sıra olmuş, aynı yöne yürüyor.|Masada üç kişi. Biri hiç kıpırdamıyor.|İki güneş birbirine yaklaşıyor.
+Kül sisi. Sadece bacaklar görünüyor.|Sultan Abla yok. Uzun biri pencerede bekliyor.|Gök külden mor.
+Evler mum gibi eğiliyor.|Işık yeniden yandı: Sultan Abla saklanmış.|Gök kor gibi, hava titriyor.
+Elektrik yok. Karanlıkta çift çift gözler.|Tek bir mum. Sultan Abla sana el sallıyor.|Gece oldu ama güneş hâlâ orada, kıpkızıl.
+Sokaktaki herkes dönmüş, senin pencerene bakıyor.|Pencerede iki uzun gölge. Sultan Abla görünmüyor.|Güneşin ortasında bir göz açıldı.
+Yağmur! Duranlar yere çöküyor.|Sultan Abla camı açmış, yağmura gülüyor.|Bulutlar güneşi yuttu.`.split("\n").map(s=>s.split("|"));
+const DEEP=`Biri avucuma düştü, sıcacıktı. Gömemedim bile.
+Güneşe bakıyodu abi, gözünden yaş akıyodu ama gülüyodu.
+Son hastam “artık acımıyor” dedi, kalkıp güneşe yürüdü.
+Karım bana hep “Hasan Efendi” derdi. O ses “Hasan” dedi.
+Adını söyleyince döndü bana, ama gözleri hâlâ yukarıdaydı.
+Köpeğin ağzı oynamıyordu abi. Ses karnından geliyordu.
+Otobüs geldi, kapısı açıldı, hiçbiri binmedi. Şoför de bakıyordu.
+Güldüğü yerde ayakları basamağa değmiyordu sanki.
+Saçı tütüyor, kadın “biraz daha kalsın” diyor. Düşün.
+Kırk yıl ufka baktım evladım, hiçbir şafak öyle yakmadı.
+Yarım saat cama yapıştı, camda bir gram buğu olmadı.
+“Kanka”yı aynı benim gibi uzattı. Yayınlarımdan öğrenmiş gibi.
+Sabaha karşı kalktım, derisi soyuluyordu, umurunda değildi.
+Gölgeler güneşe doğru uzuyordu. Fizikte böyle bir şey yok.
+Üç adam ağızları açık, aynı anda bağırdı. Biri bana göz kırptı.
+Aynaya baktım, oturuyor. “Eve” dedi. Hangi eve, soramadım.
+Diş macunu reklamıydı. Dişler gittikçe çoğaldı.
+Ustabaşı çukuru kendi boyuna göre ölçüyordu.
+Kapıya vurdum, o da öbür taraftan aynı ritimle vurdu.
+Gömlekten duman çıktı, o gülümseyip ütülemeye devam etti.
+En yaşlı köpek o köşeye kuyruk salladı. En çok o korkuttu beni.
+Dilinde asfalt vardı, çekirdek kabuğu gibi tükürüyordu.
+Tabak boştu ama çiğniyordu. Ağzı dolu gibi.
+Dili cama yapışmış cızırdıyordu, hiç acı duymuyordu.
+Her durakta boynu biraz daha uzadı. Dönünce ufacık bir adamdı.
+Kızgın fırına yüzünü sokup “serinmiş” dedi.`.split("\n");
+const CON=L2("Az önce ne dedim? Onu gördüm işte.|Güzeldi. Herkes çok mutluydu.|Detay yok. Sadece ışık. Güzel ışık.|Sen de görmelisin. Perdeyi aç.|Aynısını gördüm. Hangisiyse.|Unuttum. İnsanlar unutur, değil mi?|Kendimi gördüm. İçeri girerken.|Hiçbir şey. Dışarısı serin ve sakin.");
+const CHAT=`Çıkınca ilk ne yapacaksın?~Soğuk bir duş. Sonra annemi arayacağım.
+Uyuyamıyorum, saat tik tak ediyor.~Say onları. Ben yüzde uyuyorum, bazen iki yüzde.
+Ekmeğin yarısı senin.~Yok, sen ye. Dünden beri ağzına bir şey koymadın.
+Sence biter mi bu iş?~Biter. Her yaz bitti, bu da biter.
+Kapıdan çevirdiklerimiz ne oldu dersin?~Sorma. Ben de onu düşünüyorum.
+Bir şarkı mırıldan be, sessizlik fena.~Sesim kötü, kaçar yaratıklar. Tamam, iyi fikirmiş.
+Rüyamda deniz gördüm.~Kaynıyor muydu?
+Ev sahibine güveniyor musun?~Kapıyı bana açtı. Daha ne yapsın.
+Ben korkuyorum.~Ben de. Yan yana korkalım, daha az oluyor.
+Güneşe hiç baktın mı?~Bir saniye. Hâlâ gözümü kapatınca orada.
+Mum bitiyor.~Perdeyi açma da, karanlıkta otururuz.
+Senin evin nasıldı?~Küçüktü. Bahçesinde fesleğen vardı. Kurumuştur.`.split("\n").map(s=>s.split("~"));
+const ODD=`Sen de mi uyuyamadın?~Uyumak. Evet. Onu da yapıyorum.
+Annen nerede şimdi?~Annem... hangisi?
+Çok sıcak değil mi?~Hayır. Tam kıvamında.
+Su içsene biraz.~İçtim. Sen bakmazken. Hepsini.
+Adın neydi, unuttum.~Seninki güzelmiş. Alabilir miyim?
+Ev sahibi iyi biri.~Evet. Derin uyuyor.
+Çıkınca ne yapacaksın?~Komşuları ziyaret. Tek tek.
+Elin buz gibi.~Seninki sıcak. Çok sıcak.`.split("\n").map(s=>s.split("~"));
+// olay|seçim1|sonuç|etki|seçim2|sonuç|etki
+const EV=`Yaralı bir güvercin pervaza çarptı, çırpınıyor.|Camı aralayıp al|Bacağında bir not: “Tırnaklara iyi bak.” Kendine güvenin geldi.|+|Perdeyi çek|Çırpınma sesi gece boyu sürdü. Uyuyamadın.|-
+Aşağıda bir arabada adam korna çalıyor, farları yanıp sönüyor.|Bağırıp sustur|Bütün bakanlar aynı anda pencerene döndü. Sabaha kadar nöbet tuttun.|-|Sessizce izle|Adam sana bir telsiz fırlattı, parazitin içinde bir isim duydun.|h
+Yanan evin damından biri ip istiyor.|Çamaşır ipini at|İple karşıya geçti, el salladı. Giderken içeridekiler hakkında uyardı.|h|İpi verme|Dumanlar arasında kayboldu. İçin rahat değil.|
+Kocaman bir göz camın önünden yavaşça geçiyor.|Mumu söndür, kıpırdama|Göz durdu... ve geçip gitti. Nefesin geri geldi.|+|Gözün içine bak|O da sana baktı. Cam çatladı!|x
+Pencerenin önünde yukarıdan sarkan bir sepet sallanıyor.|Sepeti al|Damdaki komşudan ilaç ve kahve. Zihnin açıldı.|+|İpi kes|Yukarıdan uzun bir kahkaha geldi. Bu komşu değildi.|x
+Külün içinde Postacı'nın çantası duruyor, biri sürünerek yaklaşıyor.|Feneri gözüne tut|Sürünen şey kaçtı. Postacı koşup çantasını aldı, sana selam durdu.|+|Karışma|Çanta sisin içinde kayboldu. Yarın haber eksik gelecek.|-
+Aşağıda yaşlı bir adam boş şişe kaldırıyor.|Sepetle su indir|İçti, teşekkür etti. İçeride kimden şüphelendiğini söyledi.|h|Suyunu sakla|Şişeyi yere bıraktı, oturdu, bir daha kalkmadı.|
+Karşı damdan fener yanıp sönüyor: üç kısa, üç uzun.|Aynısıyla cevap ver|Hayattalarmış! “Gölgeye bak” diye işaretlediler.|+|Işık yakma|Fener durdu. Sonra senin kapının altında yandı.|x
+Sokaktakiler hep bir ağızdan senin adını söylüyor.|Kulaklarını tıka|Sesler yoruldu. Evde herkes sana sarıldı.|+|“Efendim?” de|Bahçede ayak sesleri... Evden biri kalkıp onlara gitti.|l
+Yağmur damlaları cama vuruyor, Sultan Abla bir şey bağırıyor.|Camı aç, dinle|“Başardık komşu!” diyor. Yağmur yüzüne vurdu, ağladın.||Cam kapalı kalsın|Buğuya parmağınla bir güneş çizip sildin.|`.split("\n").map(s=>s.split("|"));
+function fresh(a,k){let u=S[k]||(S[k]=[]),f=a.map((x,i)=>i).filter(i=>!u.includes(i));if(!f.length){u.length=0;f=a.map((x,i)=>i)}let i=f[rnd(f.length)];u.push(i);return a[i]}
+function chat(){S.ch=S.day;let m=S.in.filter(x=>x.m),n=S.in.filter(x=>!x.m),odd=m.length&&n.length&&Math.random()<.65,a,b;
+if(odd){a=n[rnd(n.length)];b=m[rnd(m.length)]}else{let q=[...S.in].sort(()=>Math.random()-.5);[a,b]=q}
+let l=fresh(odd?ODD:CHAT,odd?"uo":"uc"),N=v=>P[v.id][0];store.set(S);show(`${N(a)}: “${l[0]}”\n${N(b)}: “${l[1]}”`,[["Salona dön",room]])}
+function choose(i){let e=evOf(),f=e[i+2],t=e[i+1];S.sig=S.day;
+if(f=="+")S.bon=S.day+1;if(f=="-"||f=="x")S.pen=S.day+1;
+if(f=="x"){mad=Date.now()+2500;jump=Date.now()+1600;[0,.1,.2].forEach(x=>beep(50,.3,x))}
+if(f=="h"){let m=S.in.filter(x=>x.m);t+=m.length?`\n📓 Uyarı: ${P[m[rnd(m.length)].id][0]} insan olmayabilir.`:"\n📓 Uyarı: kapıya gelecek olanların gölgesine dikkat."}
+if(f=="l"&&S.in.length){let v=S.in[rnd(S.in.length)];S.in=S.in.filter(x=>x!==v);t+=`\n${P[v.id][0]} artık yok.`}
+if(S.day<10){if(f=="+")t+="\n(Yarın 1 fazla kontrol hakkın var.)";if(f=="-"||f=="x")t+="\n(Yarın 1 eksik kontrol hakkın var.)"}
+store.set(S);show(t,[["Pencereye dön",()=>view(0)]])}
+function view(m){let d=DI()+1,a=["🛣 Sokak","🏠 Karşı ev","☀ Gökyüzü"].map((n,i)=>[n,()=>view(i)]).filter((x,i)=>i!=m),t=viewText(m);cur={win:d,m};
+if(m==0){if(S.ang)t+="\nKapından çevirdiğin biri aşağıda durmuş, yukarı bakıyor.";if(S.sig!=S.day&&evOf()){let e=evOf();t+="\n❗ "+e[0];a.unshift([e[1],()=>choose(1)],[e[4],()=>choose(4)])}}
+a.push(["Perdeyi kapat",closeWin]);show(t,a)}
+function die(t){S.td=S.day;S.food=Math.max(0,S.food-3);S.pen=S.day;walk=null;cur={home:-1};mad=Date.now()+2000;[0,.12,.24].forEach(d=>beep(45,.4,d));store.set(S);
+show(t+"\nBayıldın... Sabaha karşı yerde uyandın. Yaralısın ama hayattasın.\n(−3 erzak, bugün 1 eksik kontrol.)",[["Ayağa kalk",visitor]])}
+function tek(){clearTimeout(T);store.set(S);cur="tek";mode=null;walk={t:Date.now()};[0,.9,1.8].forEach(d=>beep(70,.25,d));
+const ans=yes=>{let good=S.in.filter(x=>!x.m);if(!good.length)return die("“Biliyorum.” Kapı menteşelerinden söküldü. Evde seni koruyacak kimse yoktu.");S.td=S.day;let t="Uzun bir sessizlik. “Kalabalık kokuyor...” Adımlar uzaklaştı.";
+if(yes&&good.length>1){let v=good[rnd(good.length)];S.in=S.in.filter(x=>x!==v);t=`“Güzel.” Kapı zorlandı, içeri bir kol uzandı. ${P[v.id][0]} yere yığıldı; onu torbaya koydun.`;kill(v)}store.set(S);show(t,[["Devam",visitor]])};
+show("*tak ...... tak ...... tak*\nİnce bir ses: “Evde tek misin?”",[["Hayır, kalabalığız",()=>ans(false)],["Evet, tekim",()=>ans(true)],["… (sessiz kal)",()=>ans(false)]])}
+// n:ad f:başlangıç erzağı p:postacı erzağı g:teklif şansı c:kontrol q:yaratık oranı s:sabır
+const CFG=[{n:"Kolay",f:12,p:2,g:.55,c:6,q:.3,s:4},{n:"Normal",f:7,p:1,g:.4,c:4,q:.42,s:3},{n:"Zor",f:4,p:0,g:.3,c:3,q:.55,s:2}];
+let diff=1;try{diff=+(localStorage.getItem("esikz")??1)}catch(e){}
+const cf=()=>CFG[S&&S.diff!=null?S.diff:diff];
+const OFFER=["Boş gelmedim, erzağım var.","Çantamda konserve dolu. Al beni, paylaşalım.","Kapıyı aç, kiramı erzakla ödeyeyim.","Aç bırakmam sizi, bak torbam dolu.","Evde kalanları topladım geldim.","Bir lokma sizin, bir lokma benim olsun."];
+function setDiff(i){diff=i;try{localStorage.setItem("esikz",i)}catch(e){}if(!S)return;S.diff=i;S.who.forEach((w,j)=>{if(j<=S.i)return;let n=Math.min(5,END.findIndex(e=>j<e)+2),k=[...Array(n).keys()].sort(()=>Math.random()-.5);w.m=Math.random()<CFG[i].q;w.s=w.m?k.slice(0,2+rnd(2)):(Math.random()<.35?k.slice(0,1):[])})}
+function night(){if(S.in.length<=S.food){S.food-=S.in.length;return sleep()}hungry([])}
+function hungry(gone){cur={home:-1};mode=null;if(S.in.length<=S.food){S.food-=S.in.length;store.set(S);return show(`${gone.join(", ")} aç kaldı ve sessizce evden ayrıldı.`,[["Devam",sleep]])}
+show(`🧊 Erzak yetmiyor: evde ${S.in.length} kişi, dolapta ${S.food} porsiyon.\nKim aç kalacak?`,[...S.in.map(v=>[P[v.id][0],()=>{S.in=S.in.filter(x=>x!==v);hungry([...gone,P[v.id][0]])}]),["↩ Geri",evening]])}
+function fridge(){r(5,92,31,100,"#c9ced0");r(5,92,31,2,"#fff");r(34,92,2,100,"#8a9194");r(8,96,25,20,"#aab3b6");r(29,99,2,13,"#444");r(8,120,25,66,"#e2f1f4");for(let y=142;y<=184;y+=21)r(8,y,25,1.5,"#8aa");
+for(let i=0;i<Math.min(12,S.food);i++){let x=9+i%4*6,y=131+(i/4|0)*21;r(x,y,5,11,["#b03a30","#c9932e","#4f7a4a","#3f5f8a"][i%4]);r(x,y+3,5,3,"#eee")}
+r(5,79,33,11,"#000a");g.fillStyle="#ffe08a";g.font="bold 8px monospace";g.fillText("ERZAK "+S.food,7,87)}
+`Evladım, sesini duyayım yeter... Bu yaşta güneşin altında yürünmüyor, aç da bir nefes alayım.
+Abi selam! Kusura bakma, leş gibiyim. Kapına bakan tek ışık seninkiydi.
+İyi akşamlar. Korkutmak istemem, hemşireyim. Üç gündür ayaktayım, sadece oturacak bir köşe.
+Selamünaleyküm komşu. Elim boş gelinmez derler ama fırın söndü, kendimi getirdim.
+Ne olur hemen kapatmayın! Arkamdan biri yürüyor gibi geldi, belki de bana öyle geldi.
+Komşu, rahatsız ettim. Bizim evin çatısı fırın oldu, bir gecelik misafir kabul eder misin?
+İyi akşamlar. Bağırmadan konuşayım, ürkmeyin. Işığınızı görünce içim bir rahatladı.
+Ben geldim, muhtar! Listede adınız var, evde kaç kişi diye değil, merak etmeyin... açar mısınız?
+Ay canım, şu hâlime bakma! Makyaj aktı, saç yandı. Ama hâlâ insanım, bak.
+Evladım... şu basamağa oturuverdim. Acele etme, ben trenleri çok bekledim, kapıyı da beklerim.
+Merhaba. Elimdeki torbada ilaç var, silah yok. İsterseniz önce torbaya bakın.
+Kanka kanka kanka... tamam sakinim. Sakinim. Açarsan daha sakin olurum.
+Canım, ben karşıdan Sevgi. Perdenin kıpırdadığını gördüm, evdesin, biliyorum.
+İyi geceler. Termometrem patladı, o yüzden kapınızdayım. Mantıklı konuşabiliriz.
+Yavrum, dizlerim beni buraya kadar getirdi. Bir ses ver de yalnız olmadığımı bileyim.
+Usta, taksimetreyi kapattım hayatımda ilk kez. Bu gece yolcu benim.
+Merhaba... gözlerim yanıyor, yüzünü seçemiyorum. Sadece bir “kim o” desen yeter.
+Hemşerim, kapına dayandım kusura bakma. Gölge burada kalmış bir tek.
+Selam! Tanışmıyoruz ama perdeniz güzelmiş. Saçma bir giriş oldu, çok korkuyorum da.
+Affedersiniz, saat uygun mu bilmiyorum. Saatim durdu. Nezaketim durmasın dedim.
+Merhaba, ısırık yok, tırmık var, kediden. Veterinerim. Açıklayabilirim.
+Selamlar! Verandanızı süpürdüm gelmişken, boş durmayı sevmem. Bir bakar mısınız?
+Pardon, hâlâ önlüğümleyim. Sipariş almaya değil, sığınmaya geldim bu sefer.
+Komşu, sesim kalın diye korkma. İçim yufkadır, ciğercide ağlayan tek kasabım.
+Son sefer bitti, depo boş. Kapınızda inecek var. O da benim.
+Koku almıyor musunuz? Yok, çünkü henüz pişirmedim. Açın da pişireyim.`.split("\n").forEach((x,i)=>P[i][2]=x);
+const BOND=`Kızım yaşında birine yamalı yorgan dikmiştim. Sana da dikerim, yeter ki sağ kal.
+Bu iş bitince ilk paketini ben getiricem, ücretsiz. Söz.
+Uyu biraz. Nöbet bende, hastanede uykusuzluğa alıştım.
+Ekmek yapmayı öğreteyim mi? İnsan hamur yoğururken korkmuyor.
+Burada ilk kez sesimi alçaltmadan konuşuyorum. Sağ ol ya.
+Musluk damlıyordu, yaptım. Bir şeye yaramak iyi geldi.
+Yoklama alır gibi herkesi sayıyorum geceleri. Kimse eksik olmasın.
+Muhtarlık yaptım yıllarca, ilk defa biri bana kapı açtı.
+Gel otur, saçın keçe olmuş. Konuşurken tarayayım, ikimiz de sakinleşiriz.
+Trende bir laf vardı: karanlık tünel de biter. Biter evladım.
+İlaçları saydım, idare ederiz. Sen kendini yorma, renk gitmiş yüzünden.
+Ya ben normalde bu kadar konuşmam. Yalan, hep konuşurum. İyi ki açtın.
+Kocam olsa “bir çay koy” derdi. Çay yok, ama koymuş gibi oturalım.
+Korku da fizik gibi: paylaşınca basıncı düşüyor.
+Dualarımda adın var. Bilmiyorum diye “kapıyı açan” dedim, o da yeter.
+Radyoda eski bir şarkı çaldı az önce. Arabada olsak sesini açardım.
+Duvara evimizi çizdim. Pencerede herkes var, sen de.
+Sen yat hemşerim. Bekçi adam gözü açık dinlenir.
+İlk taşındığımda kimseyi tanımıyordum. Kıyamet de komşuluk öğretiyormuş.
+Erzak defterine bir sütun açtım: “iyilikler”. İlk satır senin.
+Hayvanlar güveneni hemen anlar. Burada uyuyabiliyorum, o demek.
+Yerler tertemiz. Temiz evde insan umudu kaybetmiyor.
+Herkese hayali menü soruyorum. Sen ne istersin? Hayal bedava.
+Koca adamım ama gece gök gürler gibi sesler gelince yanına geliyorum, gülme.
+Şoför aynası alışkanlığı: hep arkayı kolluyorum. Sen öne bak.
+Tuz az, malzeme az, ama sıcak olsun yeter. İnsan sıcak yemekte evini hatırlıyor.`.split("\n");
+const DAYSAY=["Kuşların sesi kesildi, duydun mu? İnsan en çok sessizlikten ürküyor.","Sokaktakiler hâlâ güneşe bakıyor. Perdeyi aralama, ne olur.","Duman kokusu içeri girdi. Islak havluyu kapının altına koydum.","Gece uzun boylu bir şey geçti bahçeden. Rüya de, rüya.","Dört gün... hayır beş. Günleri duvara çiziyorum artık.","Kül her yere dolmuş. Sabah parmağımla camda adımı yazdım.","Sıcaktan mum kendi kendine eğildi. Biz de eğilmeyelim.","Elektrik gidince herkes birbirine sokuldu. Fena da olmadı.","Sanki dışarıdan biri isimlerimizi ezberliyor. Fısıltıyla konuşalım.","Bulut kokusu var. Yağmur kokar ya, tam öyle."];
+const HARD=`İlk gün perdeyi açtım, komşum bahçede duruyordu. “Nermin, gel bak ne güzel” dedi. Sesi onun değildi.|Üç gece dikiş makinesini çalıştırdım. Sırf evde bir ses olsun diye. Durunca kapıdan makine sesi gelmeye başladı.|Oğlum son aradığında “Anne, kapıyı kimseye açma” dedi. Sonra güldü: “Bana bile.” O gülüş aklımdan çıkmıyor.
+Ev arkadaşım ekmeğe çıktı. Yarım saat sonra zil çaldı: “Ben geldim.” Elinde ekmek yoktu, anahtarı vardı ama kullanmadı.|Açmadım kanka. Sabaha kadar aynı tonda “Ben geldim” dedi. Kaç kere saydım biliyor musun? Dört yüzde bıraktım.|Arka pencereden kaçtım. Dönüp baktım, ışık yanıyordu. İçeride biri benim montumu deniyordu.
+Acilde o gün yanık değil, gülümseme vakası geldi. Hastalar tavana bakıp gülüyordu, nabızları yoktu.|Başhekim kapıları kilitletti. İçeride kalanları dışarıdakiler için mi, dışarıdakileri bizim için mi, hâlâ bilmiyorum.|Bir hastanın elini tutuyordum. “Sen çok sıcaksın” dedi ve bırakmadı. Eldiveni onda bırakıp kaçtım.
+Fırını her sabah dörtte açardım. O sabah güneş üçte doğdu. Hamur kabarmadan pişti tezgâhta.|Gece rahmetli karımın sesi geldi: “Hasan, üşüdüm.” Elli derecede. Elim kepenge gitti, yemin ederim gitti.|Açmadım. Ama ekmeği kapıya bıraktım. Sabah ekmek duruyordu, üstünde diş izleri. Sayamayacağım kadar çok.
+Yurtta on iki kişiydik. Her sabah biri “Hava çok güzel” diye çıktı. Dönenler daha kibar dönüyordu.|Arkadaşım Selin döndüğünde çayı şekersiz içti. Kimse fark etmedi. Ben fark ettim, o da benim fark ettiğimi.|Annemin numarasından mesaj geldi: “Kapıdayım kızım.” Annem bana hiç kızım demezdi.
+Boşandıktan sonra evde tek ses musluktu. O hafta damlalar sayı saymaya başladı. Ciddiyim.|Borunun içinden biri “usta” diye seslendi. Vanayı kapattım. Vana öbür taraftan geri açıldı.|Eski eşimin evine gittim, iyi mi diye. Perdede iki gölge vardı. İkisi de oydu. Geri döndüm.
+Servis gelmeyince çocukları tek tek ailelerine teslim ettim. Yirmi üç kapı çaldım. Hepsini saydım.|Bir evde anne kapıyı çok geniş gülümseyerek açtı. Çocuğu vermedim. Hemen teyzesine götürdüm, iyi ki.|Geceleri yoklama alıyorum. Geçen gece “burada” diyen bir ses fazlaydı.
+Muhtarlıkta kayıt tutuyordum. Nüfus azalacağına artmaya başladı. Aynı adresten iki Ahmet.|İkisi de kimlik gösterdi. İkisi de ağladı. Birine mührü bastım. Yanlışına bastım galiba.|Defterin son sayfasında benim adım iki kere yazılı. İkincisi benim el yazım değil.
+Salona bir kadın geldi, saçını kökünden boyatmak istedi. Saçın altında deri yoktu sanki, ışık vardı.|Kaçarken ablamı aradım, üç yıl sonra ilk kez. Açtı. “Seni affettim, gel” dedi. Ablam affetmez.|Yine de gitmek istedim, biliyor musun? İnsan affedilmek için neye razı oluyor.
+Trenim bozkırda kaldı. Raylar eğrildi. Yolcular inip güneşe doğru yürüdü, biletleri ellerinde.|Bir tek küçük bir teyze kaldı. Sabaha kadar yanında oturdum. Sabah koltukta sadece terlikleri vardı.|Mert'in resmini her saat çıkarıp bakıyorum. Yüzünü unutursam biri onun yüzüyle gelir diye.
+Eczaneye yağmacılar geldi sandım. Raflara dokunmadılar. Sadece aynaları aldılar.|Nişanlım askerden aradı: “Burada herkes güneşe nöbet tutuyor” dedi. Sonra sesi uzaklaştı, gülerek.|Cebimde yüzüğü var. Kapına gelirse sor: yüzükte ne yazıyor. Bilmeyen o değildir.
+Yayındaydım, izleyici sayısı birden elli bin oldu. Hepsi aynı şeyi yazdı: “kapıyı aç”.|Annemlerin kapısını çaldım. Babam içeriden “Oğlumuz zaten evde” dedi. Arkadan benim kahkaham geldi.|Haklı olan onlar mı diye düşünüyorum bazen. Sonra elime bakıyorum, titriyor. Titriyorsa benimdir.
+Kocam marketten dönecekti. Sofrayı kurdum, börek soğumasın diye üstüne bez örttüm. Soğumadı zaten.|Üçüncü gece kapı çaldı. Ayakkabıları onunkiydi, sesi onunki. Börek sevmediğini söyledi. Bayılırdı.|Yine de bir tabak bıraktım. İnsan sevdiğinin taklidine bile kıyamıyormuş.
+Kütüphanede güneş ölçümlerini tuttum. Grafik bir yerden sonra harf gibi görünmeye başladı.|Bekçi amca bana eşlik ederdi. Bir gece gölgesi ondan önce yürüdü. Sonra o da peşinden gitti.|Balığım için eve döndüm. Kavanoz kaynamıştı. Ama balık yüzüyordu ve bana bakıyordu.
+Pazarda tezgâhtaydım. Müşterinin biri zeytini çekirdeğiyle, tabağıyla, teneke kapağıyla yemeye kalktı.|Komşu tezgâhtaki Ali sobaya sarılır gibi direğe sarılmıştı. Gel dedim, “buradan annem görünüyor” dedi.|Üç çocuğuma ses kaydı bıraktım, sadece birbirimizin bildiği ninniyle. Kim o ninniyi bilmezse, açmayın.
+Gece yolcu aldım, “eve” dedi. Aynada yüzü yoktu, sesi arka koltuktan geliyordu.|Taksimetre yüz kilometre yazdı, biz hiç kıpırdamadık. Sonunda indi, bahşiş diye bir diş bıraktı.|Kızımın doğum günü bu hafta. Sağ çıkarsam ilk işim o kapı. Haftada bir yetmezmiş.
+Tasarım yetiştiriyordum. Fotoğraftaki yüzler her kayıtta biraz daha bana döndü.|Ekranı kapattım, siyah camda yansımam gülümsemeye devam etti. Ben ağlıyordum.|İzmir'deki evin kamerasına bakıyorum. Annemler sofrada. Üç gündür aynı lokma ağızlarında.
+Şantiyede gece tek başımaydım. İşçilerin baretleri kendi kendine sıraya dizildi.|Ustabaşı çukurdan bana seslendi: “Serin burası, in.” İnsanın aklı gidiyor hemşerim, bir ayağımı attım.|Beni hanımın sesi durdurdu. Memleketteki hanım. Telefon kapalıydı. Kim seslendi bilmiyorum, ama sağ olsun.
+Yeni evimde kolileri açmadan yattım. Sabah kolilerin hepsi açılmış, eşyalar eski evimdeki gibi dizilmişti.|Arkadaş grubunda sayı altıydı. Sonra yedi oldu. Yedinci en komik mesajları yazıyordu.|Yedinci en son bana özelden yazdı: “Yeni adresini buldum.”
+Eşim telefonda “gelme” dedi. Arkasından aynı ses “gel” dedi. İki ses, bir telefon.|Ofisin bodrumunda hesap tuttum, delirmemek için. Her şeyi yazdım. Bir sayfada “aç” yazıyor, ben yazmadım.|Hangisine inanayım? “Gelme” diyene inandım. Seven insan öyle der, değil mi?
+Klinikte hayvanlar aynı anda sustu. Sonra hepsi kapıya döndü, kimse çalmadan.|Sahiplerden biri köpeğini almaya geldi. Köpek tanımadı. Adam “o zaman ben de onu tanımıyorum” deyip güldü.|Kafesleri açtım. Hepsi kaçtı, yaşlı olan kaldı. Onu bıraktım. Hâlâ rüyamda bekliyor.
+Meydanı süpürürken ayakkabı buldum, onlarca. Çift çift, bağcıklı, hepsi güneşe dönük.|Amirim telsizden “bırak süpürmeyi, bakmaya gel” dedi. Amirim bakmayı hiç sevmez.|Kızlarımın saç tokası cebimde. Toka soğuksa iyiler diyorum. Saçma, ama her saat yokluyorum.
+Lokantada son masa hiç kalkmadı. Hesap istemediler, tuz istediler. Kilolarca.|Soğuk depoda iki gün kaldım. Kapının ardından patron maaşımı yatırdığını söyledi. Orada anladım o olmadığını.|Babamla küs ayrıldık. Özür mesajı yazdım, gönderemedim. Yanlış biri okursa diye.
+Buzlar eriyince etleri dağıttım. Bir adam para yerine kendi kolunu uzattı, “tart” dedi.|Dükkânı kilitlerken vitrinde kendimi gördüm. O kilitlemiyordu, açıyordu.|Rahmetli hanım kasapta durmamı istemezdi. “Elin ağır” derdi. Şimdi o ağır elle kapı tutuyorum.
+Son seferde otuz yolcu vardı, durakta otuz bir indi. Ayna yalan söylemez derler.|Fazla olan bilet bile basmıştı. Ekranda benim adım çıktı.|Oğluma dağda masal anlatırdım. Şimdi her gece sesli kayda anlatıyorum. Dönemezsem sesim dönsün.
+Otelde müdür kahvaltı istedi, saat gece üçtü. Yumurtayı kabuğuyla yedi, teşekkür etti.|Asansörde kaldım. Kat düğmelerinden biri bozuktu, dışarıdan biri “aşçı, açız” diye vurdu durdu.|Annemin mercimek tarifini duvara yazdım. Unutursam ben mi kalmış olurum, bilmiyorum.`.split("\n").map(x=>x.split("|"));
+`İçin rahat olsun yavrum, ayağının altında dolaşmam.|Peki... Perdeni sıkı kapat evladım. Ben duramasam da sen dur.
+Abi... valla dizlerim çözüldü. Sağ ol.|Tamam abi. Adım Serkan, unutma. Biri adımı bilmeden gelirse ben değilimdir.
+Teşekkür ederim. Kapıyı arkamdan iki kez kilitleyin.|Anlıyorum. Yaranız olursa temiz bezle sarın, kirli bırakmayın.
+Allah evine bereket versin. Ayakta kaldıkça ekmeğin eksik olmaz.|Kızma evlat demem. Korkan adam haklıdır. Hakkını helal et.
+Ağlamayacağım... ağladım bile. Sağ olun.|Lütfen... Peki. Annem ararsa, burada değildim deyin. Buradaydım.
+Eyvallah komşu. Borcum olsun.|Canın sağ olsun. Çatıda yatarım, yıldız sayarım. Yıldız kaldıysa.
+Ne kadar güzel bir ev sesi bu... Teşekkür ederim.|Sorun değil. Çocuk ağlaması duyarsanız bakın olur mu? Gerçekse.
+Devlet unutmaz bunu. Devlet kalmadı gerçi, ben unutmam.|Yazdım bir kenara. Kızdığımdan değil, sağ kaldığınız bilinsin diye.
+Hayatım, sen bir meleksin. Saçın bende.|Ay tamam... Kimse beni böyle görmesin diye dua edeyim bari.
+Bu yaşlı kalp bir gün daha atacak, sayende.|Üzülme evladım. İnsan kapı kapatırken de titrer, gördüm.
+Sağ olun. İlaçlarım artık hepimizin.|Peki. Basamağa ağrı kesici bırakıyorum, sizin için.
+Kanka... şu an seni çok seviyorum, ağlamıyorum, ter bu.|İyi. Sorun yok. Alıştım kapalı kapıya.
+Ay canım, sana bir sofra borçluyum.|Peki canım. Ocağı açık bırakma, kokuyu takip ediyorlar.
+Teşekkür ederim. Umut ölçülemiyor ama arttı.|Olasılık olarak haklısınız. İnsan olarak üzgünüm.
+Rabbim seni sevdiklerine kavuştursun.|Kınamıyorum yavrum. Ana yüreği, yine de dua ederim.
+Vay be... biri beni evine aldı. Yazın bir yere.|Sağlık olsun usta. Kornayı duyarsan bil ki yaşıyorum.
+İçerisi loş... çok şükür. Gözlerim kapanabilir artık.|Tamam. Siz bilirsiniz. Sadece... adımı biri hatırlasın: Pınar.
+Sağ ol hemşerim. Sen uyu, ben buradayım.|Eyvallah. Gece ıslık duyarsan cevap verme.
+İlk komşum siz oldunuz. Ağlanacak şey ama güzel.|Peki... Tanışamadık. Belki sonra. Belki.
+Bunu defterin en üstüne yazıyorum.|Haklısınız, risk büyük. Ben de kendime açmazdım belki.
+Teşekkürler. Üstümde köpek tüyü var, kusura bakmayın.|Peki. Bahçede havlayan olursa su koyun.
+Allah ne muradın varsa versin. Paspasları silkelerim.|Canınız sağ olsun. Giderken kapı önünü yine de süpürdüm.
+Oh... ayakkabılarımı çıkarabilirim, inanamıyorum.|Tamam. Bir bardak suyunuz da mı yoktu... neyse.
+Satır kapıda, gönül içeride. Sağ ol.|Kızmadım. Tok yatın, aç adam kapı açar.
+Son durakta güler yüz. Unutmuşum.|İneceğim durak burası değilmiş. Allah'a emanet.
+Açsınız, gözünüzden belli. Hemen bakıyorum.|Peki. Ocağınız hep tütsün, ama kokusu dışarı çıkmasın.`.split("\n").forEach((x,i)=>{let[a,b]=x.split("|");P[i][8]=a;P[i][9]=b});
+// yaratığın anlattığı hikâye sonunda falso verir
+const CREEP=["...sonra kapıyı açtı. Herkes açar, yeterince beklersen.","...ve o adam, yani ben, yani o, hiç terlemiyordu.","Sonrası güzeldi. Çok güzel. Sen de göreceksin.","...annemin yüzü vardı. Hangisinin annesi, unuttum.","Korktum. Korku böyle mi anlatılıyor? Doğru yaptım mı?","...saydım: bu evde nefes alanlar. Ben hariç.","Bunu o anlatmıştı. Bağırmadan hemen önce.","Uyudum. Gözlerim açık. Siz de öyle yapın."];
+const YAN=["Sağ ol. İlk kez birine anlattım, sesim titredi.","Elini omzuma koyman yetti. Devamını sonra anlatırım.","İyi ki sormuşsun. İçimde çürüyordu.","Ağlama sen de. Yoksa ben hiç duramam."];
+function hard(v){let s=S.st||(S.st={}),q=s[v.id]||(s[v.id]={n:0,d:0});
+if(q.d==S.day)return talk(v,`${P[v.id][0]}: “Bugünlük bu kadar... boğazım düğümlendi. Yarın.”`);
+if(q.n>2)return talk(v,`${P[v.id][0]}: “Anlatacaklarım bitti. Artık sen beni tanıyorsun.”`);
+let k=q.n++,x=v.m&&k==2?CREEP[(v.id+S.day)%CREEP.length]:HARD[v.id][k],gift="";q.d=S.day;
+if(k==2&&!v.m){S.food+=2;gift="\n🎁 Sana güvendi: sakladığı 2 porsiyon erzağı dolaba koydu."}store.set(S);
+show(`${P[v.id][0]} (${k+1}/3): “${x}”${gift}`,[["🤝 Yanındayım",()=>talk(v,`${P[v.id][0]}: “${pick(YAN)}”`)],["… Sessizce dinle",()=>talk(v,`${P[v.id][0]} uzun süre mum alevine baktı.`)]])}
+// tür|olay|eylem|sonuç|etki   (p insan, t uzun şey, e gözler, d hayvan, f ateş, l ışık, b kuş, w kuyu)
+const BACK=`p|Çitin dibinde biri sırtı dönük çamaşır asıyor. İpte hiç çamaşır yok.|Camı tıklat|Durdu. Başı döndü, gövdesi dönmedi.|x
+d|Uyuz bir köpek arka kapıda inliyor.|Ekmek at|Kuyruk salladı, sabaha kadar nöbet tuttu.|+
+l|Kulübede fener yanıp sönüyor.|Fenerle cevap ver|“Konserve var, al” diye bir torba fırlattılar.|f
+e|Ceviz ağacında bir çift göz. Kırpmıyor.|Sen de kırpma|Önce o kırptı. Yavaşça indi, gitti.|+
+w|Kuyunun kapağı kendi kendine açıldı.|Dinle|İçeriden evdeki birinin adı yankılandı.|h
+b|Serçeler yan yana dizilmiş, hepsi senin camına bakıyor.|Perdeyi salla|Hep birden havalandı. İçin ferahladı.|
+p|Yaşlı bir kadın domates fidesi suluyor. Gecenin ortasında.|Seslen|“Ölmesinler yavrum” dedi, bir avuç domates bıraktı.|f
+t|Boyu çatıya varan biri bahçeyi adımlıyor.|Nefesini tut|Kulübeyi kokladı, seni fark etmedi.|
+f|Komşunun odunluğu tutuştu.|Kova ipini at|Adam yangını söndürdü, gördüklerini fısıldadı.|h
+p|Bir delikanlı konserve kutularını toplayıp kuleler yapıyor.|“Aç mısın?” de|“Siz açsınız” dedi, kuleyi kapına bıraktı.|f
+d|Kara bir kedi pencerenin pervazına zıpladı.|Başını okşa|Mırladı. Uzun zamandır ilk güzel ses.|+
+p|Biri kendi gölgesini kazımaya çalışıyor, bıçakla yeri çiziyor.|Perdeyi aralık tut|Vazgeçip ağladı. İnsanmış.|
+l|Uzakta bir balon yükseliyor, altında gaz lambası.|El salla|Balondan bir not düştü: “Yağmur yolda.”|+
+e|Çalılıkta üç çift göz, hepsi farklı yükseklikte.|Mumu söndür|Gözler teker teker kapandı.|
+w|Kovayla biri su çekiyor. Kova dolu değil, saçla dolu.|Cama vur|Kovayı bıraktı, sana doğru koştu!|x
+p|Bir adam tarif soruyor: “Mercimek çorbasında ne vardı?”|Tarifi söyle|Ağladı, teşekkür etti. “Hatırlıyorum artık.”|+
+t|İnce uzun bir şekil çamaşır ipine takılmış, sallanıyor.|İpi kes|Yere çöktü, sürünerek uzaklaştı. İpin yerinde anahtar var.|h
+b|Yaralı bir karga camda gagasını vuruyor: üç kere.|Üç kere vur|Uçtu, bir yüzük bırakıp döndü. Uğur getirir belki.|+
+p|Komşu ailece mangal yakmış. Mangal boş.|Davet et de geçiştir|Hepsi aynı anda “Sonra geliriz” dedi.|-
+f|Yerde küçük mavi alevler yürüyor gibi.|Izle|Metan sanırım. Güzeldi, garipti.|
+p|Sırt çantalı bir kadın harita açmış, yol arıyor.|Yolu göster|Karşılığında iki paket makarna bıraktı.|f
+d|Bir keçi bahçedeki kuru otu yiyor, zili tıngırdıyor.|Gülümse|Uzun zaman sonra güldün. İyi geldi.|+
+l|Kulübenin içinden radyo sesi ve ışık sızıyor.|Kulak ver|Spiker içeridekilerden birinin adını okudu.|h
+t|Cam buğulandı. Dışarıdan bir parmak “AÇ” yazıyor.|Sil|Arkasından bir yüz belirdi!|x
+p|İki yaşlı tavla oynuyor, zar yok.|Seslen|“Alışkanlık” dediler. “İnsanlığı unutmamak için.”|
+p|Bir postacı kuyunun yanında uyuyakalmış.|Uyandır|Sıçradı, sana bir paket çay uzattı.|+
+e|Çatıdan sarkan bir baş içeri bakıyor, ters.|Perdeyi indir|Kiremit sesleri sabaha kadar sürdü.|-
+w|Kuyudan bir ip sarkıyor, ucunda sepet.|Sepeti çek|İçinde konserve ve “unutma bizi” notu.|f
+p|Biri bahçeye tebeşirle evleri çiziyor, seninkine çarpı koyuyor.|Bağır|Kaçtı. Çarpıyı yağmur silecek, umarım.|
+b|Gece vakti horoz ötüyor, hiç susmuyor.|Bekle|Sonunda sustu. Sessizlik daha kötüydü.|
+p|Ağlayan bir adam fotoğraf albümü gömüyor.|“Gömme, sakla” de|Durdu, albümü göğsüne bastı. “Sağ ol.”|+
+t|Ağaçların arasında kendi boyunda biri: senin montunla.|Gözünü ayırma|Sen kıpırdayınca o da kıpırdadı. Sonra gülmedin, o güldü.|x
+f|Uzakta havai fişek. Birileri hâlâ kutluyor.|Izle|Hayatta olan var demek. Umutlandın.|+
+d|Bir tavşan ailesi serin toprağa sığınmış.|Su kabı koy|Sabah hâlâ oradaydılar. Yaşayan bir şey.|
+l|Gökten ince bir ışık sütunu kuyuya iniyor.|Bakma|Gözlerini yumdun; geçtiğinde toprak camlaşmıştı.|
+p|Bir kız kardeş diğerini sırtında taşıyor, yardım istiyor.|Erzak uzat|“Allah razı olsun.” Yollarına devam ettiler, yürürken konuşuyorlardı.|
+e|Kulübe kapısının aralığından biri seni sayıyor: “Bir, iki...”|Say sen de|Üçte sustu. Sonra içeridekilerden birinin adını söyledi.|h
+w|Kuyunun başında biri dua ediyor, yağmur için.|Sen de et|Uzaklardan gök gürledi, ilk kez.|+
+p|Komşu çit üstünden fide uzatıyor: “Sende yaşasın.”|Al|Pencere önüne koydun. Ev biraz daha ev oldu.|
+t|Bahçenin ortasında upuzun biri diz çökmüş, ağlıyor gibi.|Camı arala|Ağlamıyordu. Kokluyordu.|x`.split("\n").map(x=>x.split("|"));
+const SHUT=["Perdeyi çektin. Ne olduğunu hiç öğrenemeyeceksin.","Arkanı döndün. Bazen en doğrusu bu.","Perde kapandı, kalbin hâlâ küt küt.","Görmezden geldin. Uzun bir sessizlik oldu.","Işığı kıstın, nefesini tuttun. Geçti."];
+function closeWin(){jump=0;if(!winBase)return evening();cur=winBase.cur;$("text").textContent=winBase.t;$("btns").replaceChildren(...winBase.b);winBase=null}
+function backWin(){if(S.bd!=S.day){S.bd=S.day;S.bn=0}if(S.bn>=4){cur={bw:-1};return show("Arka bahçe sakin. Bugünlük yeterince gördün.",[["Odaya dön",closeWin]])}
+S.bn++;let e=(S.bwn||0)<BACK.length?fresh(BACK,"bw"):genBack();S.bwn=(S.bwn||0)+1;cur={bw:rnd(900),k:e[0]};beep(200,.1);
+const res=(t,f)=>{if(f=="+"){S.bon=S.day+1;t+="\n(Yarın 1 fazla kontrol hakkın var.)"}if(f=="-"||f=="x"){S.pen=S.day+1;t+="\n(Yarın 1 eksik kontrol hakkın var.)"}if(f=="x"){mad=Date.now()+2000;jump=Date.now()+1500;beep(50,.3)}if(f=="f"){S.food+=2;t+="\n🥫 Dolaba 2 porsiyon."}
+if(f=="h"){let m=S.in.filter(x=>x.m);t+=m.length?`\n📓 Aklına ${P[m[rnd(m.length)].id][0]} takıldı: insan olmayabilir.`:"\n📓 İçeridekilerden şüphen yok."}store.set(S);show(t,[["Odaya dön",closeWin]])};
+show("🪟 Arka pencere: "+e[1],[[e[2],()=>res(e[3],e[4])],["Perdeyi çek",()=>res(pick(SHUT),"")]])}
+function drawBack(){let k=cur.k,n=cur.bw,t=Date.now()/1000,dk=DI()==7;r(0,0,160,220,dk?"#07080f":sky());r(0,120,160,100,"#4a4024");for(let i=0;i<120;i++)r(hash(i+n)*160,122+hash(i+40)*90,1,3,"#7a6a34");
+r(6,82,42,48,"#4a3020");poly("#2a180e",[2,84],[27,64],[52,84]);r(18,100,14,30,"#140c08");r(132,70,7,66,"#24160e");for(let i=0;i<14;i++)disc(122+hash(i)*34,50+hash(i+2)*30,9,"#1e2a18");
+for(let x=0;x<160;x+=10)r(x,112,5,22,"#6a5440");r(96,142,30,20,"#66625a");r(99,139,24,6,"#0c0a0a");r(96,122,2,22,"#3a2a1a");r(124,122,2,22,"#3a2a1a");r(94,120,34,3,"#3a2a1a");
+let x=40+hash(n+1)*70,b=Math.sin(t*3)*1.5;
+if(k=="p"){fig(x,128+b,3.4,"#1c1410");r(x+2,130+b,6,8,"#c9a78a")}if(k=="t"){fig(x,62+b*2,6,"#050305");r(x+4,68+b*2,3,2,"#fff");r(x+11,68+b*2,3,2,"#fff")}
+if(k=="e")for(let i=0;i<3;i++)if((t+i)%4>.3){let a=20+hash(n+i)*120,y=70+hash(n+i+5)*60;r(a,y,3,2,"#ff4");r(a+7,y,3,2,"#ff4")}
+if(k=="d"){r(x,168+b,26,12,"#1a1210");disc(x+28,166+b,7,"#1a1210");for(let i=0;i<4;i++)r(x+2+i*7,180+b,3,9,"#1a1210");r(x+30,163+b,2,2,"#fe8")}
+if(k=="f")for(let i=0;i<20;i++)r(x+hash(i)*30,150-hash(i+n)*24*Math.abs(Math.sin(t*5+i)),4,10,i%2?(n%2?"#ff7a18":"#4af"):"#ffd23c")
+if(k=="l"){disc(x,90+b*4,12+Math.sin(t*6),"#ffe08a44");disc(x,90+b*4,5,"#fff2c0")}
+if(k=="b")for(let i=0;i<7;i++){let a=14+i*20,y=108+Math.sin(t*4+i)*2;disc(a,y,4,"#111");r(a+3,y-1,4,2,"#c93")}
+if(k=="w"){for(let i=0;i<6;i++)disc(111+Math.sin(t*2+i)*8,136-(t*14+i*11)%50,3,"#cde6");fig(70,136,2.6,"#16100c")}
+if(Date.now()<jump)demon(1.6);for(const[a,y,w,q]of[[0,0,160,9],[0,204,160,16],[0,0,9,220],[151,0,9,220],[78,0,4,210],[0,98,9,4],[151,98,9,4]])r(a,y,w,q,"#3b2a1e");for(const a of[9,135])r(a,9,16,195,"#3c4a6a")}
+// gerçek sohbet: soru|cevap|tepki ×3
+const ASKME=`Sen bu evde tek başına mı yaşıyordun?|Evet, uzun zamandır.|O yüzden kapıyı açtın belki. Yalnız insan sesini özler.|Ailem vardı.|Vardı... Kusura bakma. Anlatmak istersen buradayım.|Sorma.|Peki. Herkesin kilitli bir odası var.
+Korkuyor musun? Doğru söyle.|Çok.|İyi. Korkmayan adamdan korkarım ben. Gel, yan yana korkalım.|Biraz.|“Biraz” diyen genelde en çok korkandır. Fark ettirmiyorsun, sağ ol.|Hayır.|Yalancı. Ama güzel yalan, bana iyi geldi.
+Bu iş bitince ilk ne yapacaksın?|Deniz kenarına gideceğim.|Beni de al. Ayaklarımı suya sokup hiç konuşmayayım.|Uyuyacağım.|En dürüst cevap. Ben de üç gün uyanmam.|Bilmiyorum.|Ben de. Belki önce bir ağacın gölgesinde otururuz.
+En sevdiğin yemek ne? Hayalini kurayım.|Anne köftesi.|Of... yanında patates. Sus, ağzım sulandı, sen başlattın.|Menemen.|Soğanlı mı soğansız mı? Dikkat et, kavga çıkar.|Ne bulursam.|Kıyamet adamı olmuşsun sen.
+Kapıdan çevirdiklerin aklına geliyor mu?|Her gece.|O zaman kalbin yerinde. Bu yaratıklarda olmayan şey.|Mecburdum.|Biliyorum. Yine de mecbur olmak insanı yorar.|Gelmiyor.|Gelmesin... ama bir gün gelirse yalnız taşıma, söyle.
+Sence ben insan mıyım?|Evet.|Gözümün içine bakarak dedin. Unutmayacağım.|Emin değilim.|Haklısın. Bazen ben de aynaya uzun uzun bakıyorum.|Kanıtla.|Kanıt... çocukken dizimdeki iz. Bak. Yaratık düşer mi bisikletten?
+Uyuyabiliyor musun geceleri?|Hiç.|Gel o zaman, nöbeti paylaşalım. İlk saat benim.|Arada.|Arada da uyku sayılır. Rüya görme yeter.|Bebek gibi.|Seni kıskandım. Sırrın neyse söyle.
+Müzik açsak mı? Sen ne dinlerdin?|Eski şarkılar.|Babam da. Cızırtılı kasetler... Burnumun direği sızladı.|Ne çalarsa.|O zaman ben mırıldanırım, sen katlan.|Sessizlik.|Peki. Bazen en güzel şarkı kapının çalmaması.`.split("\n").map(x=>x.split("|"));
+function sohbet(v){let n=P[v.id][0],c=S.cq||(S.cq={}),q=c[v.id]||(c[v.id]={i:v.id%ASKME.length,d:0});if(q.d==S.day)return talk(v,`${n}: “Bugün çok konuştuk. Biraz susalım mı, yan yana?”`);
+let e=ASKME[q.i%ASKME.length];show(`${n} sana döndü: “${e[0]}”`,[1,3,5].map(k=>[e[k],()=>{q.d=S.day;q.i++;(S.mem||(S.mem={}))[v.id]=e[k];store.set(S);talk(v,`Sen: ${e[k]}\n${n}: “${v.m&&Math.random()<.35?pick(CON):e[k+1]}”`)}]))}
+function greet(v){if(v.fed&&Math.random()<.4)return"O akşamki yemek aklımdan çıkmıyor. Neydi o? ...Söyleme. Boş ver.";let a=[BOND[v.id],daySay()],m=S.mem&&S.mem[v.id],o=S.in.find(x=>x!==v&&x.r===v.r);
+if(m)a.push(`Geçen “${m}” demiştin ya... aklımda kalmış. Bugün nasılsın?`,`“${m}” demiştin. Gece onu düşündüm.`);
+if(S.food<S.in.length)return`Dolaba baktım... herkese yetmeyecek. Gerekirse ben yarım yerim. Yine de gönderme beni, olur mu?`;
+if(S.lost&&Math.random()<.6)return`${S.lost} yok... Yastığı hâlâ çukur. Dün bana iyi geceler demişti. Sen iyi misin?`;
+if(o)a.push(`Aynı odada ${P[o.id][0]} ile kalıyorum. Uykusunda konuşuyor... ama insan gibi, merak etme. Sanırım.`);
+return a[rnd(a.length)]}
+const GEST=["(alnını sildi)","(gözlerini kaçırdı)","(yutkundu)","(arkasına baktı)","(gülümsemeye çalıştı)","(sesi titredi)","(biraz bekledi)","(ellerini ovuşturdu)","(iç çekti)","(sesini alçalttı)"];
+`Hülya|k|Rafta yer bulunur elbet, bir insanlık yer var mı?|Hülya. Kütüphaneciyim.|Kütüphaneden. Sayfalar sıcaktan kıvrıldı.|Kitaplarla konuşmaktan yoruldum, insan lazım.|Okuma salonunda biri boş sayfaları yüksek sesle okuyordu.|Ablam yurt dışında, saat farkını hâlâ hesaplıyorum.|Sağ olun. Size her gece bir masal borcum olsun.|Peki. Son sayfayı okuyamadan gidiyorum.
+Cevat|e|Asker sözü, tek başımayım. Açın.|Cevat. Emekli astsubayım.|Lojmandan. Nöbetçi kalmayınca ben de çıktım.|Nöbet tutmayı bilirim, işinize yararım.|Tabur güneşe selam durmuştu. Komutansız.|Kızım doktor, hastanededir. Oradadır.|Emredersiniz. İlk nöbet bende.|Anlaşıldı. Kapınızı içeriden takviye edin.
+Nil|k|Belim tutuldu, kapınızda düzelteyim derken kaldım.|Nil. Fizyoterapistim.|Spor salonundan. Aynalar çatladı.|Yaralınız, tutulanınız varsa bakarım.|Koşu bandında biri durmadan koşuyordu, elektrik yoktu.|Annemle küsüm, barışmaya gidiyordum.|Ah, çok sağ olun, oturayım.|Olur... dik yürüyün, kambur durmayın.
+Recep|e|Kapının menteşesi gevşek komşu, tamir ederim.|Recep. Marangozum.|Atölyeden. Tutkal kaynadı.|Camlarınızı tahtayla sağlamlaştırırım.|Biri kendine sandık yapıyordu, gülerek ölçü alıyordu.|Hanım pazardaydı. Pazar boşalmış.|Eyvallah. Çivi nerede?|Menteşe sizde kalsın, gıcırdasın.
+Ayten|k|Evladım, saksımı kurtardım, bir de beni kurtarın.|Ayten. Çiçekçiyim.|Dükkândan. Güller bir saatte kömür oldu.|Tek sardunyam kaldı, gölge istiyor.|Ayçiçekleri güneşe sırtını döndü yavrum, ilk kez.|Torunlar kışın gelecekti.|Allah razı olsun, sardunya da dua ediyor.|Çiçeği alın bari, o günahsız.
+Yiğit|e|Selam. Toz içindeyim, maden kokar, kusura bakma.|Yiğit. Madenciyim.|Ocaktan. Yerin altı serindi, yukarı çıkınca şaştım.|Toprağı tanırım. Kazı işin olursa... olmaz ya.|Vardiya arkadaşlarım kaskları çıkarıp güneşe yürüdü.|Anam Zonguldak'ta, ocak kenarında bekler hep.|Sağ olasın. Zemine bir kulak vereyim.|Peki. Alttan ses duyarsan yalnız inme.`.split("\n").forEach(s=>P.push(s.split("|")));
+`Kitap ayracı, okuma gözlüğü.|Kuru incir.|Yıllarca emanet kitap geri aldım, sabırlıyım.|Cahillik bu!|Biri yüksek sesle okusun, ben dinleyeyim.
+Matara, pusula.|Kumanya, sert bisküvi.|Otuz yıl nöbet tuttum.|Bu yapılan askerliğe sığmaz!|Kapı emniyetli, rahat uyuyun.
+Bant, masaj yağı.|Protein barı, erimiş.|Ellerimden anlarsın, sıcacık.|Boynunuz tutulsun!|Omuzlarınız taş gibi, gelin.
+Keser, çivi, metre.|Tahin helva.|Yaptığım masa yirmi yıldır sallanmaz.|Kapınız şişsin açılmasın!|Arka camı çakayım diyorum.
+Tohum kesesi.|Kurutulmuş dut.|Çiçek bakan insandan zarar gelmez yavrum.|Saksınız hiç tutmasın!|Sardunya tomurcuk verdi.
+Kask lambası, küçük kazma.|Azıktan kalan peynir.|Yerin altında yalan söyleyen sağ çıkmaz.|Temeliniz çatlasın!|Zemin boş ses veriyor. Fark ettin mi?`.split("\n").forEach(s=>X.push(s.split("|")));
+`Kütüphaneci, kitap nasıl bulunur?|Raf numarasından.|Çağırırsın, gelir.
+Astsubay, nöbet devri nasıl yapılır?|Parola sorulur, durum anlatılır.|Uyuyarak.
+Fizyoterapist, boyun tutulunca?|Sıcak havlu, yavaş hareket.|Hızlıca koparır gibi çevirirsin.
+Marangoz, tahta neden zımparalanır?|Kıymık kalmasın diye.|Acısın diye.
+Çiçekçi, sardunya nasıl sulanır?|Toprak kuruyunca, dibinden.|Güneşe söylersin.
+Madenci, göçük sesi nasıl anlaşılır?|Direk çıtırdar, toz iner.|Toprak adını söyler.`.split("\n").forEach(s=>JOB.push(s.split("|")));
+STORY.push("Kütüphanede unutulmuş bir aşk mektubu buldum, sahiplerini evlendirdik.","Acemiliğimde yanlış yere selam durdum, hâlâ gülerler.","İlk hastam güreşçiydi, masayı kırdı.","Çıraklıkta kendi pantolonumu sıraya çiviledim.","Düğün buketini yanlış geline yolladım.","İlk inişte kaskımı ters taktım, usta üç gün güldü.");
+HARD.push(...`Kütüphanede üç gün kaldım. Gece raflar arasından biri sayfa çeviriyordu.|Kataloğa baktım: benim adıma bir kitap açılmış. Son sayfası boş.|O boş sayfaya bu evi yazdım. Güzel bitsin diye.
+Lojmanda herkes aynı anda uyandı, aynı anda gülümsedi. Ben uyanıktım.|Nöbet defterine “her şey normal” yazdılar. Kırk sayfa boyunca.|Kızımı aradım, parolamızı sordum. Bildi. O gece ilk kez ağladım.
+Salonda koşan adamın ayakkabıları erimişti, durmuyordu.|Durdurmaya çalıştım, bana tempo verdi: “bir iki, bir iki”.|Annemin kapısına gidemedim. Gidip başka bir şey bulmaktan korktum.
+Atölyede bir müşteri kapı ısmarladı. Kolu yalnız dıştan olacakmış.|Yapmadım. Gece geldi, elinde benim keserim vardı.|Hanım için bir sandalye yaptım, beklesin diye. Döneceğiz.
+Güller yanarken koku güzeldi yavrum, ona kızdım en çok.|Bir adam ayçiçeği gibi bütün gün döndü güneşle. Boynu... neyse.|Torunlara tohum saklıyorum. Onlar ekerse ben de yaşarım.
+Ocakta mahsur kaldık. Alttan biri kazmayla cevap veriyordu.|O tarafta damar yoktu. Ustam gitti baktı, gülerek döndü.|Aşağıda bir yol var, biliyorum. Ama her yol kurtuluş değil.`.split("\n").map(x=>x.split("|")));
+BOND.push("Sana bir masal anlatayım: bir varmış, kapısını açan biri varmış.","Komutanım diyesim geliyor, gülme.","Dur, sırtını düzeltelim. İşte, nefes al.","Kapı kasasını sağlamlaştırdım, haberin olsun.","Sardunyaya ad verdim: Umut. Gülme yavrum.","Toprağın altından serinlik geliyor, hissediyor musun?");
+DEEP.push("Sayfalar boştu ama parmağıyla satır takip ediyordu.","Selam durdukları yerde güneşten başka bir şey yoktu.","Koşarken başını geriye çevirip bana bakıyordu.","Sandığın içine yastık koydu, yerleşti.","Koca tarla güneşe küsmüş gibiydi.","Kasklar yerde sıralı, lambaları hâlâ yanıyordu.");
+// ── bodrum ── dört duvar + zemin. Sığınağın yönü her oyunda değişir.
+const WALL=["Kuzey","Güney","Doğu","Batı","Zemin"],MAX=[20,8,8,8,8],MS=[[4,8,12,16],[2,4,6],[2,4,6],[2,4,6],[2,4,6]];
+// tür: 0 belediye sığınağı, 1 nehir, 2 yuva, 3 mahalle, 4 güneş
+const FIND=[["Kablolar ve belediye mührü olan bir levha. Doğru yoldasın.","Eski bir su borusu hattı. Üstünde boyayla: “SIĞINAK ➜ 12 m”.","Beton tünel! Duvarda yazı: “BELEDİYE SIĞINAĞI — 8 m”.","Havalandırma uğultusu ve anons: “Temiz olanlar kabul edilir.”"],["Toprak nemli, yanakların serinledi.","Buz gibi su fışkırdı! Artık her sabah +1 erzak.","Çok uzaktan akan bir nehir sesi."],["Düzgünce katlanmış boş giysiler...","Duvar nefes alıyor. Bir şeyi uyandırdın: kapıya daha çok yaratık gelecek.","Fısıltı senin sesinle: “Az kaldı.”"],["Duvardan üç tık. Sen de üç tık vurdun.","Komşular delikten erzak uzattı: +4 erzak.","Sultan Abla'nın sesi: “Az daha kaz komşu!”"],["Üstünde güneş olan eski bir para.","Taşlar buz gibi. Zihnin berraklaştı: her gün +1 kontrol.","Duvarda insan eliyle çizilmiş on güneş. Altında ışık var."]];
+const perDay=()=>2,kind=i=>i==4?4:S.map[i];
+function setup(){S.dig??=[0,0,0,0,0];S.hit??=[0,0,0,0,0];S.map??=[0,1,2,3].sort(()=>Math.random()-.5);S.rej??=[];if(S.dgd!=S.day){S.dgd=S.day;S.dg=0}}
+function ensure(){while(S.who.length<S.i+4){let busy=[...S.in.map(v=>v.id),...S.who.slice(-6).map(w=>w.id)],c=[...P.keys()].filter(i=>!busy.includes(i)),m=Math.random()<cf().q+(S.nest?.2:0),k=[0,1,2,3,4].sort(()=>Math.random()-.5);if(!c.length)c=[...P.keys()];let u=c.filter(i=>!(S.seen||[]).includes(i));if(u.length)c=u;S.who.push({id:c[rnd(c.length)],m,s:m?k.slice(0,2+rnd(2)):Math.random()<.35?k.slice(0,1):[]})}}
+const RET=["Beni hatırladın mı? Kapını kapattığın o akşam buradaydım.","Yine ben. Hatırladın mı? Kızgın değilim... pek.","Beni unuttun mu? Ben bu kapıyı unutmadım, başka açan olmadı.","Geçen sefer haklıydın, korkman normaldi. Şimdi bir daha bak bana.","Hatırladın mı beni? Üç gün çitin altında uyudum."],RETM=["Beni hatırladın mı? Ben seni her gece hatırladım.","Yine geldim. Bu sefer daha çok insana benziyorum, değil mi?","Hatırlamadın mı? Yüzümü değiştirmedim ki... bu sefer.","Kapın aynı. Sesin aynı. İçeridekiler aynı mı?"];
+const knockLine=()=>cur.back||cur.again?pick(cur.m?RETM:RET):P[cur.id][2];
+function comeback(){if(S.rej?.length&&S.ret!=S.i&&Math.random()<.2){S.ret=S.i;let o=S.rej.splice(rnd(S.rej.length),1)[0];if(!S.in.some(v=>v.id==o.id))S.who.splice(S.i,0,{id:o.id,m:o.m,s:o.s,back:1})}}
+function rand(){setup();if(S.water)S.food++;if(S.sun)S.bon=S.day;if(Math.random()>.65)return"";let k=rnd(10),w=rnd(4),sh=WALL[S.map.indexOf(0)];
+if(k==0){S.food+=3;return"\n\n🎲 Kapıya sahipsiz bir koli bırakılmış: +3 erzak."}if(k==1){S.food=Math.max(0,S.food-2);return"\n\n🎲 Fareler dolaba girmiş: −2 erzak."}if(k==2){S.beer++;return"\n\n🎲 Kanepenin altından bir bira çıktı."}
+if(k==3)return`\n\n🎲 Radyo cızırdadı: “...belediye sığınağı mahallenin ${sh.toLocaleUpperCase("tr")} tarafında...”`;if(k==4){S.dig[w]=Math.min(MAX[kind(w)]-1,S.dig[w]+1);return`\n\n🎲 Gece deprem oldu! Bodrumda ${WALL[w]} duvarı 1 m çöktü, yol açıldı.`}
+if(k==5){S.pen=S.day;return"\n\n🎲 Elektrik gitti, kimse uyuyamadı: bugün 1 eksik kontrol."}if(k==6){S.bon=S.day;return"\n\n🎲 Serin bir rüzgâr esti. Herkes iyi uyudu: bugün +1 kontrol."}
+if(k==7)return"\n\n🎲 Banyo aynasında buğuyla yazılmış: “SAY BİZİ.”";if(k==8&&S.in.length>1)return`\n\n🎲 ${P[S.in[0].id][0]} ile ${P[S.in[1].id][0]} son konserve yüzünden tartıştı, sonra sarılıp barıştı.`;return"\n\n🎲 Sabah bahçede çıplak ayak izleri vardı. Kapıda bitiyor, geri dönmüyor."}
+function openCellar(){winBase=snap();setup();beep(200,.2);cur={cel:1,w:-1};show("Kilimi kaldırdın: bodrum. Kimse bilmemeli.\nBir duvara ya da ortadaki zemine dokunup tünele gir.",[["↩ Yukarı çık",closeWin]]);info($("text").textContent)}
+function info(t){$("text").textContent=t+`\n⛏ Bugün kalan: ${perDay()-S.dg} m`}
+// ── birinci şahıs kazı ── 3×3 blok; ortadaki iki blok kırılınca bir metre ilerlenir
+function enter(i){setup();cur={cel:1,w:i,fp:1,b:Array(9).fill(0)};if(S.dig[i]>=MAX[kind(i)])return arrive(i);show("",[["↩ Tünelden çık",()=>below("Haritaya döndün.")]]);info(`${WALL[i]} tüneli, ${S.dig[i]} m.\nBloklara dokun. Ortadaki iki bloğu kırınca ilerlersin.`)}
+function tapDig(x,y){setup();if(!cur.fp){if(y>186)return;let dx=x-80,dy=y-100;return enter(Math.abs(dx)<17&&Math.abs(dy)<17?4:Math.abs(dx)>Math.abs(dy)?(dx>0?2:3):(dy<0?0:1))}
+if(cur.lock)return;let i=cur.w,col=Math.floor((x-32)/32),row=Math.floor((y-52)/32);cur.sw=Date.now();cur.hx=x;cur.hy=y;
+if(col<0||col>2||row<0||row>2)return;if(S.dg>=perDay())return info("Kolların tutmuyor. Yarın devam.");
+let n=row*3+col;if(cur.b[n]>=2)return;cur.b[n]++;cur.hn=n;beep(60,.1,.19);if(cur.b[n]<2)return;beep(55,.1,.26);
+if(n!=4&&n!=7&&Math.random()<.1){S.food++;store.set(S);info("🥫 Toprağın içinden bir konserve çıktı: +1 erzak.")}
+if(cur.b[4]>=2&&cur.b[7]>=2){let c=cur;c.lock=1;setTimeout(()=>{if(cur!==c)return;c.lock=0;advance(i)},650)}}
+function advance(i){let k=kind(i),miner=S.in.some(v=>v.id==31&&!v.m)&&Math.random()<.3,a=S.dig[i],b=Math.min(MAX[k],a+(miner?2:1)),t=`${WALL[i]}: ${b} metre.`+(miner?" (Yiğit’in tarifi: +1 m)":"");S.dg++;S.dig[i]=b;cur.b=Array(9).fill(0);cur.go=Date.now();beep(55,0,.15);beep(55,0,.35);
+MS[k].forEach((m,j)=>{if(a<m&&b>=m){t+="\n🔎 "+FIND[k][j];if(j==1){if(k==1)S.water=1;if(k==2){S.nest=1;mad=Date.now()+2000;beep(50,.3)}if(k==3)S.food+=4;if(k==4)S.sun=1}}});store.set(S);
+if(b>=MAX[k])return arrive(i);if(S.in.length&&Math.random()<.22){cur.lock=1;return caught(i,t)}info(t)}
+// blok dokusu: her blok 4×4 iri piksel
+function block(x,y,s,base,seed){let q=s/4;for(let a=0;a<4;a++)for(let b=0;b<4;b++){let v=hash(seed*17+a*4+b);r(x+a*q,y+b*q,q,q,base[v<.55?0:v<.85?1:2])}}
+function drawFP(){let i=cur.w,k=kind(i),d=S.dig[i],z=Math.min(1,(Date.now()-(cur.go||0))/800),ms=Date.now()-(cur.sw||0),pr=Math.min(1,ms/420),hitT=ms-190;
+const DIRT=["#6b4a2c","#57391f","#86643e"],STONE=["#6a6a68","#525250","#848480"],SPECIAL=[["#9aa0a2","#80868a","#b4babc"],["#2a6a9a","#1c4a7a","#5aa0c8"],["#5a2040","#3a1028","#8a3a5a"],["#8a6436","#6a4a24","#a8824c"],["#c89a2a","#9a7018","#f0c850"]][k];
+let next=MS[k].includes(d+1)||d+1>=MAX[k];
+r(0,0,160,220,"#000");g.save();let shk=hitT>0&&hitT<160?(1-hitT/160)*4:0;g.translate(Math.sin(ms)*shk,Math.cos(ms*1.7)*shk+(z<1?Math.abs(Math.sin(z*9.4))*5:0));const F=[32,52,128,148],N=[-24,-20,184,240],at=t=>F.map((v,j)=>v+(N[j]-v)*t*t);
+for(let ring=3;ring>=0;ring--){let A=at(Math.max(0,(ring-1+z)/3)),B=at((ring+z)/3),m=d-ring;
+for(let c=0;c<3;c++){let f0=c/3,f1=(c+1)/3,L=(R,f)=>R[0]+(R[2]-R[0])*f,H=(R,f)=>R[1]+(R[3]-R[1])*f,col=(w)=>{let v=hash(m*31+c*7+w);return(v<.2?STONE:DIRT)[v*10%1<.6?0:v*10%1<.85?1:2]};
+poly(col(1),[L(A,f0),A[1]],[L(A,f1),A[1]],[L(B,f1),B[1]],[L(B,f0),B[1]]);poly(col(2),[L(A,f0),A[3]],[L(A,f1),A[3]],[L(B,f1),B[3]],[L(B,f0),B[3]]);
+poly(col(3),[A[0],H(A,f0)],[A[0],H(A,f1)],[B[0],H(B,f1)],[B[0],H(B,f0)]);poly(col(4),[A[2],H(A,f0)],[A[2],H(A,f1)],[B[2],H(B,f1)],[B[2],H(B,f0)])}
+g.strokeStyle="#0008";g.lineWidth=1;g.strokeRect(B[0],B[1],B[2]-B[0],B[3]-B[1]);
+if(ring==2){r(B[0]+4,(B[1]+B[3])/2-20,3,12,"#5a3a1a");disc(B[0]+5.5,(B[1]+B[3])/2-22,3+Math.random(),"#ffb030")}}
+g.save();g.translate(80,100);g.scale(.68+.32*z,.68+.32*z);g.translate(-80,-100);for(let n=0;n<9;n++){let x=32+(n%3)*32,y=52+(n/3|0)*32,hit=cur.b[n]-(n==cur.hn&&hitT<0?1:0);
+if(hit>=2){r(x,y,32,32,"#120a05");block(x+6,y+6,20,["#1c120a","#160e08","#241810"],n+d*9+200);continue}
+let v=hash(n+d*13+i*5);block(x,y,32,next&&(n==4||n==1||v<.4)?SPECIAL:v<.25?STONE:DIRT,n+d*9+i*3);r(x,y,32,1,"#fff2");r(x,y+31,32,1,"#0007");r(x+31,y,1,32,"#0007");
+if(hit){for(let q=0;q<9;q++){r(x+16+(q%3-1)*q*1.6,y+16+((q/3|0)-1)*q*1.3,3,3,"#0a0603")}}
+if((n==4||n==7)&&Date.now()%1000<500){g.strokeStyle="#ffe08a";g.strokeRect(x+2,y+2,28,28)}}
+g.restore();
+let gone=cur.hn!=null&&cur.b[cur.hn]>=2;if(hitT>0&&hitT<520){let u=hitT/520;for(let q=0;q<(gone?34:16);q++){let a=q*2.4,v=14+hash(q)*(gone?52:30),s=(gone?5:3)*(1-u)+1;r(cur.hx+Math.cos(a)*v*u,cur.hy+Math.sin(a)*v*u*.7-18*u+62*u*u,s,s,DIRT[q%3])}
+if(hitT<120)disc(cur.hx,cur.hy,11*(1-hitT/120),"#fff6c0cc");for(let q=0;q<4;q++)disc(cur.hx+(q-1.5)*9*u,cur.hy-u*10,4+u*9,`rgba(190,160,120,${.3*(1-u)})`)}
+g.restore();
+let ang=-.35+Math.sin(Date.now()/500)*.03,px=134,py=214;
+if(pr<1){let tx=(cur.hx??80)+62,ty=(cur.hy??100)+40,m=pr<.25?0:pr<.45?(pr-.25)/.2:pr<.62?1:1-(pr-.62)/.38;px+=(tx-px)*m;py+=(ty-py)*m;ang=pr<.25?-.35+pr/.25*.95:pr<.45?.6-(pr-.25)/.2*1.75:pr<.62?-1.15:-1.15+(pr-.62)/.38*.8}
+g.save();g.translate(px,py);g.rotate(ang);r(-4,-70,8,76,"#8a6236");r(-4,-70,3,76,"#a87e4a");r(-30,-78,54,10,"#9aa0a4");r(-36,-72,10,8,"#9aa0a4");r(20,-72,10,8,"#80868a");r(-30,-78,54,3,"#c8ced2");r(-9,-4,18,14,"#c9a27a");r(-6,8,12,40,"#4a6a8a");g.restore();
+vignette();r(0,0,160,14,"#000a");g.font="bold 8px monospace";g.fillStyle="#ffe08a";g.fillText(`${WALL[i].toLocaleUpperCase("tr")}  ${d} m   kalan ${Math.max(0,perDay()-S.dg)} m`,8,10)}
+function drawCellar(){cur.fp?drawFP():drawMap()}
+function below(t){cur={cel:1,w:-1};show("",[["↩ Yukarı çık",closeWin]]);info(t)}
+function caught(i,t){let v=S.in[rnd(S.in.length)],n=P[v.id][0];mad=Date.now()+1000;
+if(v.m&&!v.done){v.done=1;let hu=S.in.filter(x=>!x.m),d=hu.length>1?hu[rnd(hu.length)]:null;if(d){kill(d);S.in=S.in.filter(x=>x!==d)}store.set(S);return show(`${t}\n\nArkanda ${n} duruyordu. Ses çıkarmadan yukarı döndü.${d?` Sabah ${P[d.id][0]} cansızdı; torbaya koydun.`:""}`,[["Devam",()=>below("Sessizlik.")]])}
+show(`${t}\n\nMerdivende ${n}: “Gece gece ne kazıyorsun sen?”`,[["Gerçeği söyle",()=>below(`${n}: “Sırrın bende. Dikkatli ol.”`)],["“Boru tamiri” de",()=>{if(Math.random()<.65)return below(`${n} esneyip yukarı çıktı.`);S.in=S.in.filter(x=>x!==v);store.set(S);below(`${n}: “Yalan söyleyenin evinde kalmam.” Gitti.`)}]])}
+// ── 5 ana son: oyunda yaptığın her şey sayılır ── dest: kazıyla vardığın yer
+function finale(dest,place,story){
+let hu=S.in.filter(v=>!v.m),n=hu.length,bad=S.in.length-n,lost=Math.max(0,(S.acc||0)-n),turned=S.turned||0,cure=S.cure||0,food=S.food,day=S.day,
+tales=Object.values(S.st||{}).reduce((a,q)=>a+q.n,0),dug=(S.dig||[]).reduce((a,b)=>a+b,0),who=hu.map(v=>P[v.id][0]);
+let k=bad||dest==6?0:cure>=2?1:n<=1?2:S.fed||turned+lost>n?3:4;
+const [art,title,t]=[[6,"İSTİLA SONU",dest==6&&!bad?"Onlardan biri oldun. Artık kapıları sen çalıyorsun.":"İçeri aldıklarından biri insan değildi. Gece herkes uyurken kapıyı içeriden açtı."],
+[0,"AŞI SONU",`Gönderdiğin ${cure} örnekle aşı bulundu. Radyoda adın okundu: salgın senin evinden bitti.`],
+[3,"YALNIZLIK SONU",n?`Yanında sadece ${who[0]} kaldı. İki kişilik bir sessizlik. Yine de bir ses, hiç sestir.`:"Hayattasın. Kapını çalan yok, “iyi geceler” diyen de."],
+[5,"TAŞ KALP SONU",`Kurtuldun. Ama kapıda bıraktığın ve yitirdiğin ${turned+lost} insanın sesi, kurtardığın ${n} kişiden yüksek.`],
+[4,"ŞAFAK SONU",`${who.slice(0,2).join(" ve ")} dahil ${n} insan seninle sabahı gördü. Bu ev artık bir mahallenin adı.`]][k];
+let ex=[];if(k!=0){ex.push(tales>=5?"Dinlediğin hikâyeler bir deftere yazıldı; akşamları biri yüksek sesle okuyor.":"Yanındakilerin hikâyesini pek dinlemedin; bazıları hâlâ yabancı.");
+if(food>=10)ex.push("Dolap dolu: ilk yeni misafire sofra kuruldu.");else if(!food)ex.push("Dolap bomboş, ilk iş yiyecek aramak.");if(cure==1)ex.push("Gönderdiğin tek örnek bir gün işe yarayacak.")}
+if(S.fed)ex.push("O sofrada ne olduğunu bir tek sen biliyorsun.");
+store.del();beep(300,.3);
+const end=()=>{cur={son:art,who:hu.slice(0,7)};show(`★ ${title} ★\n${t}\n${ex.join(" ")}`,[["📜 Karnen",card],["Ana menü",menu]])};
+const card=()=>show(`📜 ${place}\nGün: ${day} · Kazılan: ${dug} m\nYanındaki insan: ${n} · Yaratık: ${bad}\nKapıda bıraktığın insan: ${turned}\nEvde bıraktığın: ${S.left||0} · Yitirdiğin: ${lost} · Aşı örneği: ${cure}${S.fed?` · Kandırıp yedirdiğin: ${S.fed}`:""}\nDinlenen hikâye: ${tales} · Erzak: ${food}`,[["↩ Sona dön",end],["Ana menü",menu]]);
+cur={son:art,who:hu.slice(0,7)};show(`${place}: ${story}`,[["Devam",end]])}
+// sığınak kapısı: evdekilerden en az 1 kişiyi yanına alırsın
+function shelter(sel){if(!S.in.length)return goIn([]);cur.lock=1;
+show("Belediye sığınağının çelik kapısı önündesin. Evden kimi götüreceksin?\nEn az 1 kişi seç, seçmediklerin evde kalacak.",[...S.in.map(v=>[(sel.has(v)?"✅ ":"⬜ ")+P[v.id][0],()=>{sel.has(v)?sel.delete(v):sel.add(v);shelter(sel)}]),
+[`🚪 İçeri gir (${sel.size} kişi)`,()=>{if(!sel.size){$("text").textContent="En az 1 kişiyi yanına almalısın.";return}goIn([...sel])}],["↩ Henüz değil",()=>below("Sığınak kapısı seni bekliyor.")]])}
+function goIn(take){S.left=S.in.length-take.length;S.in=take;let w=take.map(v=>P[v.id][0]).join(", ");
+if(take.some(v=>v.m))return finale(1,"KARANTİNA","Askerler test yaptı. Yanında getirdiklerinden biri insan değildi. Çelik kapı yüzünüze kapandı.");
+finale(0,"BELEDİYE SIĞINAĞI",(w?`${w} ile birlikte içeri girdin. `:"Tek başına içeri girdin. ")+"“Temiz,” dediler. İlk kez serin bir odada uyudunuz."+(S.left?" Evde kalanları düşündün.":""))}
+function arrive(i){cur.lock=1;let k=kind(i),c=S.in.some(v=>v.m),n=S.in.filter(v=>!v.m).length,no=["↩ Geri dön, başka yön kaz",()=>below("Bu yol sana göre değil.")];
+if(k==0)return shelter(new Set());
+const msg=["","Buz gibi bir yeraltı nehri. Güzel ama burada yaşanmaz. Belediye sığınağı başka yönde.","Yuvalarını buldun. Yüzlercesi uyuyor. Sessizce geri çekilmelisin.","Sultan Abla'nın bodrumu. “Sığınak bu tarafta değil komşu,” diyor.","En dipte küçük, atan bir güneş. Üstünü toprakla örttün. Sığınak burada değil."][k];
+show(msg,k==2?[["💥 Tüneli çökert",()=>{S.nest=0;store.set(S);below("Yuvayı çökerttin. Kapına artık daha az yaratık gelecek.")}],no]:[no])}
+function drawMap(){let s=cur.w,t=Date.now()/1000,d=S.dig,sw=Date.now()-(cur.sw||0)<220;r(0,0,160,220,"#2e1f12");for(let i=0;i<260;i++)r(hash(i)*160,hash(i+77)*220,2+hash(i+3)*3,2,i%7?"#3e2a18":"#6a5a48");
+const V=[[0,-1],[0,1],[1,0],[-1,0]];V.forEach(([x,y],i)=>{let L=16+d[i]*2.8,X=80+x*L,Y=100+y*L;r(Math.min(80,X)-(y?9:0),Math.min(100,Y)-(x?9:0),x?L:18,y?L:18,"#140c06");for(let m=2;m<=d[i];m+=2){let a=80+x*(16+m*2.8),b=100+y*(16+m*2.8);r(a-(y?10:1),b-(x?10:1),y?20:2,x?20:2,"#7a5630")}});
+r(64,84,32,32,"#5a4028");for(let i=0;i<d[4];i++)r(68+i%4*6,88+(i/4|0)*8,5,6,"#0c0804");disc(91,88,2+Math.random(),"#ffc040");disc(80,100,40,"#ffa0300c");
+g.font="bold 7px monospace";[["K",80,26],["G",80,178],["D",142,103],["B",18,103]].forEach(([n,x,y],i)=>{g.fillStyle=s==i?"#ffd060":"#e8d8b0";g.fillText(n+" "+d[i]+"m",x-8,y)});g.fillStyle="#e8d8b0";g.fillText("ZEMİN "+d[4],62,124);
+if(s>=0){const[x,y]=s<4?V[s]:[0,0],px=80+x*26,py=100+y*26;r(px-4,py-2,8,10,"#4a6a8a");r(px-3,py-9,6,7,"#c9a88a");r(px-4,py-11,8,3,"#d9a21c");let w=sw?5:-5;r(px+6,py-6+w,2,10,"#8a6a44");r(px+3,py-7+w,9,2,"#bbb");if(sw)for(let i=0;i<14;i++)r(px+Math.sin(i*9)*14,py+Math.cos(i*7)*12,2,2,"#c9a878");
+r(56,190,48,6,"#000");r(56,190,S.hit[s]*12,6,"#ffd060")}g.fillStyle="#ffe08a";g.fillText("BİR YÖNE DOKUN",50,210)}
+function drawEnd(){let k=cur.son;r(0,0,160,220,["#8aa0a8","#5a1a14","#1c5a6a","#0e2a3a","#d9a04e","#3a2a1a","#14040a","#141030"][k]);
+for(let i=0;i<60;i++)r(hash(i+k)*160,hash(i+9)*130,k==2||k==3?6:1.5,k==7?1.5:1,"#fff6");if(k==4){disc(80,60,22,"#fff2c0");for(let x=0;x<160;x+=40){r(x+4,110,30,40,"#5a3a2a");poly("#2e1a14",[x,112],[x+19,94],[x+38,112])}}
+if(k==0||k==1){r(30,50,100,110,"#555a60");r(46,66,68,94,k?"#300":"#dfe8e0")}if(k==5)for(let i=0;i<30;i++)disc(hash(i)*160,120+hash(i+2)*30,8+hash(i+4)*8,"#20140a");if(k==6)for(let i=0;i<24;i++){let x=hash(i)*150,y=40+hash(i+3)*110;r(x,y,2,2,"#fff");r(x+6,y,2,2,"#fff")}if(k==7)disc(80,120,26+Math.sin(Date.now()/400)*2,"#ff8a2a");
+r(0,170,160,50,"#0008");cur.who.forEach((v,i)=>{g.save();g.translate(80+(i-(cur.who.length-1)/2)*21,196);g.scale(.55,.55);g.translate(-80,-183);person(v.id,P[v.id][1]=="k",0,0);g.restore()});if(!cur.who.length&&k!=6){g.save();g.translate(0,13);fig(78,160,2,"#111");g.restore()}}
+const DI=()=>(S.day-1)%10;
+const Z=s=>s.split("|"),ZL=s=>s.split("\n");
+SIGN.push("Dil","Nabız","Ayna","Parmaklar","Koku","Ter","Göz kırpma","Ateş","Kulaklar","Avuç içi");
+R.push(Z("Aaa... dilim kurudu, kusura bakma.|Dil çıkarmak ayıp derdi anam.|Al bak, susuzluktan paslı."),Z("Bileğimi tut, hızlı atıyorsa korkudandır.|Buyur say, ben de merak ettim.|Parmağın soğukmuş."),Z("Uzat aynayı... of, bu ben miyim?|Aynaya bakmaya yüzüm yok ya, neyse.|Tut bakalım, saçıma da bir bakayım."),Z("Say say, hepsi yerinde herhâlde.|Elimi açtım, buyur.|Parmak mı sayıyoruz artık?"),Z("Üç gündür yıkanmadım, sen bilirsin.|Kokla ama alınma.|Ter kokuyorsam özür dilerim."),Z("Terliyorum tabii, fırın burası.|Alnıma bak, sırılsıklam mı kuru mu?|Silmeye mendil kalmadı."),Z("Bakışma mı yapacağız? Kaybederim.|Gözüm yanıyor, sık kırparım.|Tamam, sana bakıyorum."),Z("Dereceyi koltuk altıma mı?|Ateşim varsa güneştendir.|Ölç bakalım doktor."),Z("Kulağımın arkasını mı? Annem gibisin.|Bak, küpe deliği bile duruyor.|Duyuyorum seni, merak etme."),Z("Fal mı bakacaksın?|Al avucum, nasır dolu.|Ömür çizgim uzun muymuş?"));
+const TIP=ZL(`Dilleri kararmış ve çatallı olabiliyor.
+Nabızları atmıyor.
+Aynada görünmüyorlar.
+Elde altı parmak sayanlar var.
+Toprak ve çürük gibi kokuyorlar.
+Bu sıcakta hiç terlemiyorlar.
+Gözlerini hiç kırpmıyorlar.
+Vücutları buz gibi.
+Kulak delikleri kapalı.
+Avuçları çizgisiz, dümdüz.`);
+const NEWS=ZL(`Bisikletim artık sadece iskelet. Ben de öyleyim sayılır.
+Üç sokak ötede bir ev ışık yakıp söndürüyor. Kimse yaklaşmıyor.
+Bugün mektup yok. Kendime bir tane yazdım, iyi geldi.
+Eczanenin tabelası eridi, harfler kaldırımda.
+Bir teyze bana su verdi. Yıllardır ilk teşekkürü o zaman ettim.
+Radyo istasyonu aynı şarkıyı iki gündür çalıyor.
+Güneşe bakanlar artık oturmuyor, ayakta uyuyorlar.
+Senin sokağında ayak izlerini saydım: gidiş var, dönüş yok.
+Fırıncının oğlu ekmek dağıtıyor, umut bitmemiş.
+Köpekler sürü olmuş, yaratıklardan onlar koruyor bazılarını.
+Belediye anonsu duydum. Kazabilen kazsın, diyorlar.
+Yanlışlıkla bir yabancıya kendi evimi tarif ettim. Pişmanım.
+Camını iyi kapat. Geceleri tıklatıp kaçıyorlar.
+Bir çocuk uçurtma uçuruyordu. Güldüm, sonra ağladım.
+Çantam hafifledi. Yazacak insan azalıyor.
+Parkta herkes aynı bankta, üst üste. Bakmadan geçtim.
+Kendi gölgemi kontrol ediyorum artık. Sen de et.
+Gece serindi on dakika. Fark ettin mi?
+Bir mektupta sadece “açma” yazıyordu. Kime, belli değil.
+Ayakkabı değiştirdim. Eskisi asfaltta kaldı.`);
+const SEE=[ZL(`Bir çamaşır makinesi kaldırımda, içi su dolu.
+Biri sokağa tebeşirle ev numaralarını yazıyor.
+Terk edilmiş bir dondurma arabası kendi kendine çalıyor.
+Asfaltta bir sıra ayakkabı, hepsi aynı numara.
+Bir adam süpürge sapıyla güneşi dürtmeye çalışıyor.
+Kedi ailesi arabanın altına taşınmış.
+Trafik lambası hâlâ çalışıyor, kimse geçmiyor.
+Bisikletli biri hızla geçti, arkasına bakmadan.
+Sokak ortasında kurulu bir sofra, sandalyeler boş.
+Biri bahçe hortumuyla kendini suluyor.`),ZL(`Karşı evin perdesi on kere açılıp kapandı.
+Karşı evde biri piyano çalıyor, tek tuş.
+Komşunun camında “İYİ MİSİNİZ?” yazılı karton.
+Karşı evin kapısı ardına kadar açık, içerisi karanlık.
+Karşıda yaşlı bir adam takvimden yaprak koparıyor, durmadan.
+Karşı evde bir mum yandı. Sen de yaktın. O da sevindi.
+Karşı damda biri uyuyor, güneşin altında.
+Komşu pencereden sana reçel kavanozu gösteriyor.
+Karşı evde iki gölge dans ediyor. Müzik yok.
+Karşı camda bir el izi, içeriden mi dışarıdan mı?`),ZL(`Güneşin çevresinde kuş sürüsü gibi lekeler.
+Gökte uzun, ince bir duman çizgisi: uçak mı?
+Bulut sandığın şey yukarı doğru akan kül.
+Güneş bir an söndü, geri geldi.
+Ufukta yeşil bir ışık çaktı.
+Ay gündüz görünüyor, kızarmış.
+Gökten tek bir tüy süzülüyor.
+Sıcaktan ufuk dalgalanıyor, evler yüzüyor gibi.
+Bir yıldız kaydı. Dilek tuttun.
+Gök bir anlığına masmavi oldu. Herkes baktı.`)];
+const SAY2=ZL(`Kaç gün oldu sayamıyorum artık. Senin yüzünden tanıyorum sabahı.
+Dün gece güldük ya, onu unutma. Lazım olacak.
+Tırnaklarımı kestim bugün. İnsan böyle şeylerle insan kalıyor.
+Aşağıdan sesler geliyor gibi. Sen mi kazıyorsun?
+Eski hayatımı rüyada bile bulamıyorum.
+Bu evin gıcırtılarını öğrendim. Üçüncü tahta yalancı.
+Saçım uzamış. Zaman geçiyor demek.
+Belediye sığınağında duş varmış diyorlar. Duş!
+Bir şarkının sözlerini unuttum, deli oluyorum.
+Sen uyurken nöbet tuttum. Bir şey olmadı. İyi.
+Pencereden bakmıyorum artık, içimi karartıyor.
+Kokuya alıştım. Bu beni korkutuyor.
+Buradakiler ailem gibi oldu. Kavgamız bile var.
+Sıcakta sabır da eriyor, kusura bakma.
+Yağmur sesi hatırlamaya çalışıyorum. Tıp tıp... yok, öyle değildi.`);
+const AG=[ZL(`Yine ben. Aynı ben... inşallah.
+Geçen sefer adımı söylemiştim. Unuttun mu?
+Sokakta yaşayan biriyim artık, adım bile eskidi.
+Seni tanıyorum, sen de beni. Bu yetmez mi?
+Aynı insanım, sadece daha zayıf.
+Adım aynı, hikâyem uzadı.
+Kapına ikinci kez gelen o inatçıyım.
+Bir zamanlar bir mesleğim vardı, şimdi yürüyorum.`),ZL(`Okulun deposundan. Üç gece kaldım, fareler de vardı.
+Dere yatağından, serin diye.
+Terk edilmiş bir otobüsten.
+Caminin avlusundan, gölgesi bitti.
+Sinemanın karanlık salonundan.
+Bir kamyonun altından, şaka değil.
+Marketin soğuk odasından, o da ısındı.
+Mezarlıktaki ağaçların altından. Bir tek orası sessiz.`),ZL(`Gidecek başka kapı kalmadı.
+Geçen gün vicdanın sızlamıştır diye umdum.
+Ayağım şişti, bir gece uzanayım.
+Dışarıda biri benim sesimle dolaşıyor, kaçıyorum.
+Sana bir haber getirdim, içeride anlatırım.
+Yalnız uyumaya korkuyorum artık.
+Suyum bitti, gururum da.
+Son gördüğüm ışık yine seninkiydi.`),ZL(`İnsanlar halka olmuş dönüyordu, durmadan.
+Bir ev nefes alır gibi şişiyordu.
+Kendi arkamdan yürüyen ayak sesleri duydum.
+Belediye arabası anons yapıyordu, şoförü yoktu.
+Ağaçlar güneşten yana eğilmiş, hepsi.
+Bir kadın boş beşiği değil, boş saksıyı sallıyordu.
+Camlarda aynı yüz, her evde.
+Yerde erimiş bir telefon hâlâ çalıyordu.`)];
+const EV2=ZL(`Bir drone camın önünde duruyor, kırmızı ışığı yanıp sönüyor.|El salla|Bir paket bıraktı, içinde pil ve not.|+|Perdeyi kapat|Uğultu saatlerce gitmedi.|-
+Sokakta bir adam herkesin kapısına ekmek bırakıyor.|Teşekkür et|“Sıra sende bir gün” dedi.|+|Saklan|Ekmeği kuşlar yedi.|
+Bir at, sahipsiz, bahçe çitine sürtünüyor.|Su ver|Gözlerine baktın, rahatladın.|+|Kovala|Kişneyerek karanlığa koştu.|
+Yanan bir arabanın yanında biri ısınıyor.|Seslen|Döndü: yüzünde hiç ter yok.|h|Sessiz kal|Seni fark etmedi.|
+Bir teyze balkondan ip sarkıtmış, ucunda mektup.|Mektubu al|“Yanındakilere dikkat” yazıyor.|h|Alma|İp sabaha kadar sallandı.|
+Gece birden kar yağıyor gibi: kül.|Camı bantla|İçerisi temiz kaldı, iyi uyudun.|+|Aç, elini uzat|Elin yandı, sabaha kadar sızladı.|-
+Uzaktan bando sesi, marş çalıyor, kimse görünmüyor.|Eşlik et|Sesin titredi ama güldün.|+|Kulak tıka|Ritim kafanda kaldı.|-
+Kapının önünde biri sıra numarası dağıtıyor.|“Ne sırası?” de|“Girme sırası.” Kanın dondu.|x|Görmezden gel|Gittiğinde yerde kâğıtlar kaldı.|
+Karşıda biri aynayla güneş ışığı yolluyor.|Aynayla cevapla|Hayatta olduğunu bildirdiniz birbirinize.|+|Perdeyi çek|Işık bir süre camı yokladı.|
+Gökte bir yağmur bulutu, tam sokağın üstünde durdu.|Kapları dışarı koy|Birkaç damla! Matara doldu.|+|Bekle|Bulut dağıldı. Yine de umut verdi.|`).map(x=>x.split("|"));
+const known=()=>Math.min(SIGN.length,S.day<5?S.day+1:5+Math.floor((S.day-4)*2/3));
+function fix(){let s=S.seen||(S.seen=[]);if(cur.sd==S.day)return;cur.sd=S.day;cur.again=s.includes(cur.id);s.push(cur.id);let n=known(),k=[...Array(n).keys()].sort(()=>Math.random()-.5);cur.s=cur.m?k.slice(0,Math.max(2,Math.round(n*.45))):Math.random()<.35?k.slice(0,1):[]}
+function msgs(){if(S.md!=S.day){S.md=S.day;let a=S.day<=10?[...POST[S.day-1]]:[fresh(NEWS,"nw")];for(let i=Math.max(5,S.kn||5);i<known();i++)a.push(`Yeni belirti: ${SIGN[i]}. ${TIP[i-5]}`);S.kn=Math.max(known(),S.kn||5);S.msg=a}return S.msg}
+function viewText(m){if(S.day<=10)return VIEW[S.day-1][m];if(S.vd!=S.day){S.vd=S.day;S.vt=S.day<=20?SEE.map((a,i)=>fresh(a,"se"+i)):[streetText(),house(),sky2()]}return S.vt[m]}
+const evOf=()=>S.day<=10?EV[S.day-1]:S.day<=20?EV2[S.day-11]:genEvent();
+function daySay(){if(S.day<=10)return DAYSAY[S.day-1];if(S.dd!=S.day){S.dd=S.day;S.dsv=fresh(SAY2,"ds")}return S.dsv}
+function extra(m,bad){const T_=(t,y)=>{g.font="bold 7px monospace";g.fillStyle="#ddd";g.fillText(t,98,y)};
+if(m==5){disc(124,34,18,"#6b2f2f");r(116,34,16,20,bad?"#1a0c10":"#d97a80");if(bad){r(123,46,2,10,"#15161a")}else r(123,36,1,14,"#a84a55")}
+if(m==6){for(let x=0;x<56;x++)r(96+x,36+(!bad&&x%20>7&&x%20<12?(x%2?-14:9):0),1.5,2,bad?"#f44":"#4f6")}
+if(m==7){r(106,14,36,44,"#8a6a3a");r(109,17,30,38,"#a8c4cc");if(!bad){disc(124,32,8,"#c9a78a");r(113,42,22,13,"#456");r(120,30,2,2,"#111");r(126,30,2,2,"#111")}}
+if(m==8){r(108,36,34,20,"#c2a58d");let n=bad?6:5;for(let i=0;i<n;i++)r(108+i*(34/n),18+(i%2)*3,34/n-1.5,20,"#c2a58d")}
+if(m==9){poly("#c2a58d",[104,18],[112,42],[100,44]);for(let i=0;i<3;i++)for(let y=0;y<26;y+=3)r(118+i*11+Math.sin(y/3+i+Date.now()/300)*3,22+y,2,3,bad?"#8a4ab0":"#9ab87a55")}
+if(m==10){r(100,18,48,38,"#c2a58d");r(110,34,8,2,"#321");r(130,34,8,2,"#321");if(!bad)for(let i=0;i<9;i++)disc(104+i*5,24+(i%3)*7,1.6,"#9ad8ff");else for(let i=0;i<5;i++)r(106+i*9,22+i%2*4,6,.8,"#7a5a48")}
+if(m==11){for(const x of[111,137]){disc(x,30,8,"#eee");disc(x,30,3,"#211")}T_("kırpma: "+(bad?0:14),52)}
+if(m==12){r(120,16,8,30,"#ddd");disc(124,48,7,bad?"#48f":"#e33");r(122,bad?40:24,4,bad?8:24,bad?"#48f":"#e33");g.font="bold 8px monospace";g.fillStyle="#fff";g.fillText(bad?"12°":"37°",136,32)}
+if(m==13){disc(124,35,19,"#c2a58d");disc(126,34,12,"#a8866e");if(!bad)disc(122,37,4,"#2a1410")}
+if(m==14){r(104,22,40,34,"#c9ac92");for(let i=0;i<4;i++)r(106+i*9,12,7,12,"#c9ac92");if(!bad){r(108,32,30,1,"#86604a");r(110,40,28,1,"#86604a");for(let i=0;i<14;i++)r(112+i,34+i,1,1,"#86604a")}}}
+// ── sonsuz pencere: parçalardan kurulan, tekrar etmeyen sahneler ──
+const W_=s=>s.split("|"),any=a=>a[rnd(a.length)];
+const WHO=W_("pYaşlı bir adam|pSarı montlu bir kadın|pElinde tencere olan biri|pYalınayak bir delikanlı|pİki kardeş gibi yürüyen iki kişi|pŞapkalı bir satıcı|pÖnlüklü bir berber|pSırtında yorgan taşıyan biri|pTek gözlüklü bir öğretmen|pBastonlu bir teyze|pKasklı bir motosikletçi|pDüğün elbiseli bir gelin|tUpuzun, ince bir şey|tBaşı yana yatık biri|tFazla geniş gülümseyen bir komşu|tKolları dizine inen bir gölge|dTopal bir köpek|dSarman bir kedi|dİpini koparmış bir keçi|bKel bir karga|bBembeyaz bir güvercin|lFenerli bir bekçi|fPaltosu dumanlanan biri|wElinde kova olan bir çocuksuz dede");
+const WH=W_("direğin dibinde|kaldırımın ortasında|terk edilmiş arabanın yanında|bahçe kapısının önünde|posta kutusunun başında|kurumuş ağacın altında|yolun karşısında|çitin öbür yanında|devrilmiş bir bankın üstünde|bakkalın kepengi önünde|sokak çeşmesinde|köşe başında|yanık çöp bidonunun arkasında|senin pencerenin tam altında|boş otobüs durağında|çatlak asfaltın üstünde");
+const ACT=W_("boş bir valizi sürüklüyor.|kendi kendine pazarlık yapıyor.|gökyüzüne avuç açmış bekliyor.|aynı üç adımı tekrar tekrar atıyor.|bir şey gömüyor, sonra geri çıkarıyor.|evlerin numaralarını sayıyor.|sessizce ağlıyor, sonra birden duruyor.|bir radyoyu kulağına dayamış.|yere tebeşirle harita çiziyor.|bir konserve kutusunu tekmeliyor.|gölgesine bir şeyler anlatıyor.|senin perdene bakıp el sallıyor.|güneşe sırtını dönmüş uyuyor.|kimseye ait olmayan bir sofra kuruyor.|yanan bir mektubu okumaya çalışıyor.|olduğu yerde dönüp duruyor.|ayakkabılarını sıraya diziyor.|nefesini tutmuş, bir şeyi dinliyor.|bir ipin ucunu çekiyor, ip bitmiyor.|bir şarkının aynı yerinde takılıyor.|kapı numaranı bir kâğıda yazıyor.|ıslık çalıyor ama ses geç geliyor.");
+const HP=W_("Karşı evin camında|Karşı damda|Karşı bahçede|Karşı kapının eşiğinde|Komşunun balkonunda|Karşı garajın önünde|Yandaki evin merdiveninde|Karşı bacanın dibinde"),SK=W_("Güneşin kenarında|Ufukta|Tam tepende|Batıdaki bulutta|Evlerin üstünde|Tepenin ardında|Gök ile yol arasında|Uzak bacaların üzerinde"),SKS=W_("yeşil bir halka|kül rengi bir sütun|kuşa benzeyen lekeler|ikinci bir parıltı|uzun bir duman yazısı|kırmızı bir çatlak|serin görünen bir gölge|bakır rengi bir toz|sessiz bir şimşek|göz kapağı gibi bir karanlık|ince bir yağmur perdesi|düşmeden asılı duran bir tüy"),SKA=W_("beliriyor.|yavaşça dönüyor.|sana doğru eğiliyor gibi.|büyüyüp küçülüyor.|birden sönüyor.|ikiye ayrılıyor.|rüzgâra karşı gidiyor.|saat gibi atıyor.|sessizce alçalıyor.|bir yüze benziyor.");
+const CH=W_("El salla|Seslen|Fener tut|Camı tıklat|Bir konserve uzat|Sessizce izle|Mumu söndür|Aynayla işaret ver|Camı aralayıp dinle|Parmağınla buğuya yaz"),RES=W_("Başıyla selam verip uzaklaştı. İçin ısındı.~+|Cevap olarak bir not bıraktı: “Dayan.”~+|Uzun uzun baktı. İçeridekilerden birinin adını söyledi.~h|Sana doğru koştu, camın önünde durdu!~x|Hiç duymadı. Belki de duymak istemedi.~|Güldü. Gülüşü bitmedi. Uyuyamadın.~-|Bir şeyi işaret etti: evindeki birini.~h|Teşekkür edip gözden kayboldu.~|Gözünün önünde yere çöktü, sonra sürünerek gitti.~-|Küçük bir taş attı: üstünde çizilmiş bir güneş.~|Aynı hareketi sana yaptı, bir saniye sonra.~x|Ağlayarak teşekkür etti. İnsanmış.~+"),NO=W_("Perdeyi çek|Arkanı dön|Işığı kıs|Camdan uzaklaş");
+function uniq(f){let s=S.gs||(S.gs=[]),t,i=0;do t=f();while(s.includes(t)&&++i<60);s.push(t);if(s.length>4000)s.shift();return t}
+const who=()=>any(WHO),streetText=()=>uniq(()=>`${who().slice(1)} ${any(WH)} ${any(ACT)}`);
+const house=()=>uniq(()=>`${any(HP)} ${who().slice(1).toLocaleLowerCase("tr")} ${any(ACT)}`),TM=W_("|Bir anda |Tam o sırada |Yine |Perdeyi aralayınca |Sen bakarken |Gözünü kısınca |Dakikalardır "),sky2=()=>uniq(()=>{let t=any(TM),k=any(SK);return`${t}${t?k.toLocaleLowerCase("tr"):k} ${any(SKS)} ${any(SKA)}`});
+const choices=()=>{let[a,f]=any(RES).split("~");return[any(CH),a,f]};
+function genEvent(){if(S.gd!=S.day){S.gd=S.day;S.ge=[streetText(),...choices(),any(NO),any(SHUT),""]}return S.ge}
+const BP=W_("kulübenin yanında|kuyunun başında|ceviz ağacının altında|arka çitin dibinde|kurumuş çiçek tarhında|çamaşır ipinin altında|odun yığınının arkasında|bahçe hortumunun ucunda|eski salıncağın yanında|komşu duvarının üstünde");
+function genBack(){let w=who(),t=uniq(()=>`Arka bahçede ${any(BP)} ${w.slice(1).toLocaleLowerCase("tr")} ${any(ACT)}`);return[w[0],t,...choices()]}
+// manzara da her gün başka: rastgele yolcular, ışıklar, kuşlar
+function variety(m){let s=S.day*31+m*7,q=n=>hash(s+n),t=Date.now()/1000,C=["#1a1014","#3a1c20","#14222c","#2c2410","#ddd"];
+for(let i=0;i<2+q(1)*3;i++){let k=q(i+2)*5|0,x=(q(i+9)*150+t*(q(i+4)-.5)*14+300)%132+12,y=m==2?30+q(i+6)*130:126+q(i+6)*62;
+if(m==2){disc(x,y,3+q(i)*7,["#fff5","#2229","#f84a","#8c8a","#fffa"][k]);r(x-8,y+Math.sin(t*3+i)*3,16,1,"#2118")}
+else if(k<3)fig(x,y,1+q(i+8)*1.4,C[(q(i+5)*5)|0]);else if(k==3){disc(x,y,4+Math.sin(t*5)*1.5,"#ffd05088")}else{r(x,y+10,14,6,C[1]);disc(x+15,y+9,3.5,C[1])}}}
+function show(t,a){$("text").textContent=t;btns(a);$("disp").textContent=S?`GÜN ${S.day}\nİçeride ${S.in.length}\nErzak ${S.food}`:"EŞİK";btns([["⚙ Ayarlar",settings]],"side")}
+function menu(){clearTimeout(T);walk=null;mad=0;S=null;cur=null;mode=null;$("title").style.display="flex";$("tt").textContent="";
+const start=f=>{$("title").style.display="none";f()};
+let a=[["▶ Yeni oyun",()=>{if(!store.get())return start(newGame);$("tt").textContent="Eski kayıt silinecek. Emin misin?";btns([["Evet, yeni oyun",()=>start(newGame)],["Vazgeç",menu]],"tb")}]];
+if(store.get())a.unshift(["⏯ Devam et",()=>start(load)]);
+a.push(["Zorluk: "+CFG[diff].n,()=>{setDiff((diff+1)%3);menu()}],["Ses: "+sndName(),()=>{nextSnd();menu()}],["❔ Nasıl oynanır",()=>$("tt").textContent="Kapı çalınca delikten bak, soru sor, belirtileri kontrol et. İnsanları al, yaratıkları alma.\nKapıya dokunup delikten bak. Alttan odaları gez, birine dokunup konuş. Gün bitince yatak odasındaki yatağa dokunup uyu. Salon ve yatak odası camlarına dokun.\nMutfaktaki buzdolabına dokun: yemek seç ya da bira içip erken uyu.\nÇalışma odasında kilimin altında bodrum var. Gizlice kaz: Oyun ancak belediye sığınağına ulaşınca biter. 5 ana son var: oraya kiminle vardığın ve yaptığın her şey (aldıkların, çevirdiklerin, aşı örnekleri, hikâyeler) belirler."]);btns(a,"tb")}
+function settings(){let keep=$("text").textContent,old=[...$("btns").children];
+const close=()=>{$("text").textContent=keep;$("btns").replaceChildren(...old)};
+const msg=m=>$("text").textContent=m;
+btns([["Kaydet",()=>msg(S&&store.set(S)?"Oyun kaydedildi.":"Kaydedilemedi. Oyunu başlatıp dosyayı tarayıcıda aç.")],["Kayıttan yükle",()=>store.get()?load():msg("Kayıt yok.")],["Kaydı sil",()=>{msg("Kayıt silinsin mi? Geri alınamaz.");btns([["Evet, sil",()=>{store.del();menu()}],["Vazgeç",close]])}],["Ses: "+sndName(),()=>{nextSnd();close()}],["Zorluk: "+cf().n,()=>{msg("Zorluk seç:");btns([...CFG.map((c,i)=>[c.n,()=>{setDiff(i);msg(`Zorluk: ${c.n}\nGünlük kontrol ${c.c}, kapıda soru hakkı ${c.s}, postacı erzağı ${c.p}.`);btns([["Oyuna dön",close]])}]),["Vazgeç",close]])}],["Ana menü",menu],["Oyuna dön",close]]);msg("Ayarlar\nOyun her kapıda kendiliğinden kaydedilir.")}
+function newGame(){let q=[...P.keys()];q.sort(()=>Math.random()-.5);q=q.slice(0,26);let who=q.map((id,i)=>{let day=END.findIndex(e=>i<e)+1,n=Math.min(5,day+1),k=[...Array(n).keys()].sort(()=>Math.random()-.5),m=Math.random()<CFG[diff].q;return{id,m,s:m?k.slice(0,2+rnd(2)):(Math.random()<.35?k.slice(0,1):[]),sq:rnd(8),sl:rnd(SLIP.length),slip:Math.random()<.6}});loc=0;S={map:[0,1,2,3].sort(()=>Math.random()-.5),end:3,dig:[0,0,0,0,0],diff,food:CFG[diff].f,beer:1,day:1,i:0,who,in:[],post:0,tek:[2+rnd(3),5+rnd(3),8+rnd(3)]};postman(0)}
+function load(){clearTimeout(T);walk=null;let s=store.get();if(!s)return menu();S=s;S.food??=cf().f;S.beer??=1;S.end??=END[Math.min(S.day,10)-1];setup();ensure();S.i>=S.end?evening():S.post<S.day?postman(0):visitor()}
+function post(n){walk=null;cur="p";mode=null;show("📮 Postacı: "+msgs()[n]+(n==msgs().length-1&&cf().p?`\n🥫 ${cf().p} porsiyon erzak bıraktı.`:"")+(n==msgs().length-1&&S.day%3==0?"\n🍺 Bir de soğuk bira bıraktı.":""),[[n<msgs().length-1?"Devam":"Kapıyı bekle",()=>{if(n<msgs().length-1)post(n+1);else{S.post=S.day;S.food+=cf().p;if(S.day%3==0)S.beer++;visitor()}}]])}
+function atHome(t,go){clearTimeout(T);mode=null;walk=null;mad=0;cur={home:-1,knock:go};base=null;knock();show(t+(loc?"\nSalona geçip kapıya dokun.":"\nKapıya dokun."),[])}
+function postman(){atHome((S.day==1?"Evindesin. Perdeler kapalı, mum yanıyor, radyo cızırdıyor.":`Gün ${S.day}. Salonda sabah oldu.`)+"\n*tak tak* Biri kapıda.",()=>post(0))}
+function visitor(){comeback();clearTimeout(T);store.set(S);let last=S.i==S.end-1;
+if(last&&(S.tek.includes(S.day)||S.day>10&&S.day%3==0)&&S.td!=S.day)return atHome("*tak ...... tak ......*\nYavaş, tuhaf bir vuruş.",tek);
+if(last&&S.day%4==0&&S.yd!=S.day)return atHome("*GÜM GÜM GÜM*\n“Salgın Müdahale Ekibi! Açın!”",team);
+atHome("*tak tak tak*\nKapı çalıyor.",peek)}
+function team(){cur="yet";walk={t:Date.now()};
+const done=t=>{S.yd=S.day;store.set(S);show(t,[["Kapıyı kapat",visitor]])};
+const take=(v,force)=>{S.in=S.in.filter(x=>x!==v);let n=P[v.id][0],t=force?`Kapıyı zorlayıp ${n} adlı kişiyi sürükleyerek götürdüler. Kilit kırıldı.`:`${n} sana son bir kez baktı ve onlarla gitti.`;
+if(v.m){S.cure=(S.cure||0)+1;t+="\nTest cihazı öttü: POZİTİF. “Bu örnek aşı için çok değerli.”"}else t+="\nTest cihazı sustu: negatif... Yine de geri getirmediler.";
+if(force){S.cd=S.day+1;S.cn=1;t+="\n(Yarın 1 eksik kontrol hakkın var.)"}else if(v.m){S.cd=S.day+1;S.cn=-1;t+="\n(Ödül test seti: yarın 1 fazla kontrol hakkın var.)"}
+S.log=S.log||[];S.log.push(`Gün ${S.day}: ${n} ekibe verildi, ${v.m?"pozitif":"negatif"}.`);done(t)};
+if(!S.in.length)return show("“Salgını bitirmek için denek topluyoruz. Evde kaç kişisiniz?”",[["Benden başka kimse yok",()=>done("Listene bir çarpı atıp gittiler.")]]);
+show("“Salgını bitirmek zorundayız. Evden BİR kişiyi denek olarak alacağız. Kimi veriyorsunuz?”",[...S.in.map(v=>["Ver: "+P[v.id][0],()=>take(v)]),["⛔ Kimseyi vermiyoruz",()=>take(S.in[rnd(S.in.length)],true)]])}
+function suit(x){r(x-9,150,7,32,"#c9b83a");r(x+2,150,7,32,"#c9b83a");r(x-10,180,9,5,"#111");r(x+1,180,9,5,"#111");r(x-15,98,30,56,"#e0cf48");r(x-20,100,6,40,"#c9b83a");r(x+14,100,6,40,"#c9b83a");disc(x,82,15,"#e0cf48");r(x-10,74,20,13,"#14222a");r(x-8,76,7,2,"#9cd");r(x-6,90,12,9,"#444");r(x-19,106,5,6,"#b22");r(x-7,114,14,9,"#333");r(x-4,117,3,3,Date.now()%800<400?"#f33":"#3f3")}
+function peephole(){g.fillStyle="#050403";g.beginPath();g.rect(0,0,160,220);g.moveTo(174,116);g.arc(80,116,94,0,Math.PI*2,true);g.fill("evenodd");g.strokeStyle="#8a6a32";g.lineWidth=3;g.beginPath();g.arc(80,116,94,0,Math.PI*2);g.stroke()}
+function tak(){disc(135,58,4,"#c9a24a");disc(135,58,2,"#111");if(Date.now()%900<550){g.fillStyle="#ffe08a";g.font="bold 11px monospace";g.fillText("TAK!",92,18);g.fillText("TAK!",122,13);for(let i=0;i<3;i++){r(110,62+i*9,6,1.5,"#ffe08a");r(154,62+i*9,5,1.5,"#ffe08a")}}}
+function peek(){clearTimeout(T);store.set(S);ensure();cur=S.who[S.i];fix();cur.left=cf().s+(S.full==S.day?1:0);cur.step=0;cur.topic=null;if(cur.beer==null)cur.beer=Math.random()<.2?1:0;if(cur.gift==null)cur.gift=Math.random()<cf().g?1+rnd(3)+(cf().p>1?1:0):0;cur.asked=[];mode=null;mad=0;walk={t:Date.now()};
+const go=()=>{clearTimeout(T);knock();ask("*tak tak tak*\n"+P[cur.id][0]+": “"+knockLine()+"”")};
+show(ARR[rnd(ARR.length)],[["⏩ Geç",()=>{walk=null;go()}]]);for(let i=0;i<8;i++)beep(55,.07,i*.31);T=setTimeout(go,2600)}
+// soru ; cevabın | insan | yaratık
+const TALK=`Evde kaç kişisiniz?
+Sen önce kendini anlat.|Haklısın. Yorgunluktan sordum, yer var mı diye.|Kendimi... hangisini anlatayım?
+Kalabalığız.|İyi. Kalabalık güven verir, yalnızlık kötü.|Kalabalık. Güzel. Hepsi uyuyor mu?
+Tek başımayım.|Dikkat et, bunu kapıda herkese söyleme.|Tek. Ne güzel. Ne sessiz.
+Neden soruyorsun?|Yemek yeter mi diye. Yük olmak istemem.|Saymayı severim.
+;Çok sıcak, değil mi?
+Evet, yanıyoruz.|Gömlek sırtıma yapıştı, su gibiyim.|Evet. Yanıyoruz. Öyle denir.
+Sen hiç terlememişsin.|Terleyecek su kalmadı, dudağım çatladı bak.|Terlemek... birazdan yaparım.
+Gölgede bekle.|Verandanın gölgesi bile kaynıyor ama tamam.|Gölge istemem. Kapının önü iyi.
+Su ister misin?|Ne olur! Bir yudum yeter.|Olur. Bardakla yapılıyor, değil mi?
+;Saat kaç oldu, biliyor musun?
+Bir yere mi yetişeceksin?|Yok ya, günleri karıştırdım, kafam gitti.|Güneş batmadan içeride olmalıyım. Ya da doğmadan.
+Akşam oluyor.|Oh, nihayet. Gece biraz serinler.|Akşam. Dün de yarın akşamdı.
+En son ne zaman uyudun?|İki gündür gözümü kırpmadım desem yeridir.|Dün gece. Sen uyurken.
+Bilmiyorum.|Benim saat de durdu, sıcaktan herhalde.|Sorun değil. Benim çok vaktim var.
+;Yemek kokusu alıyorum, ne pişiriyorsunuz?
+Çorba.|Mercimekse ağlarım şimdi.|Çorba güzel. Isırılıyor mu?
+Sadece konserve açtık.|Konserve de nimet. Soğuk bile yerim.|Ama başka bir şey kokuyor. İçeriden.
+Aç mısın?|Karnım guruldadı, duymadın mı?|Çok. Ama yemeğe değil... yani her yemeğe.
+En sevdiğin yemek ne?|Annemin kuru fasulyesi. Söyletme şimdi.|İnsan yemeklerinin hepsini severim.
+;Annen baban sağ mı?
+Sağlar. Ya seninkiler?|Haber alamıyorum, içim içimi yiyor.|Sağ. Seninkiler gibi.
+Bunu konuşmak istemiyorum.|Anladım, kusura bakma. Herkesin yarası taze.|Neden? Sesleri nasıldı?
+Senin annenin adı ne?|Fatma. Söyleyince bile boğazım düğümlendi.|Adı... seninkinin adı ne?
+Çocukluğunu anlat.|Damda karpuz yerdik, çekirdek tükürme yarışı.|Küçüktüm. Sonra bugün oldum.
+;Aynanız var mı? Yüzüme bakmak istiyorum.
+Var. Neden?|Üstüm başım is içinde, insan utanıyor.|Doğru yapmış mıyım diye.
+Yok.|Boş ver, görmesem daha iyi zaten.|İyi. Çok iyi. Gerek yok.
+Gülümse, ben söylerim.|Gülecek hâl mi kaldı... al, bu kadar oluyor.|Böyle mi? Daha geniş mi? Daha?
+Neyin var ki?|Alnım güneşten soyuldu, sızlıyor.|Bir şeyim yok. Her yerim tam. Saydım.
+;Radyoda ne diyorlar?
+Dışarı çıkmayın diyorlar.|Geç kaldılar, evim gitti zaten.|Çıkmayın ama kapıyı açın diyorlar. Duydum.
+Yaratıklar kapı çalıyormuş.|Duydum, o yüzden titriyorum. Şüphelenmekte haklısın.|Yaratık deme. Kırıcı.
+Yağmur gelecekmiş.|İnşallah! Ağzımı açıp bekleyeceğim.|Yağmur... kötü haber.
+Radyo susalı çok oldu.|Bizimki de cızırtı. Umudum oydu.|Susmadı. Geceleri benim sesimle konuşuyor.
+;İçeri girince ayakkabımı çıkarayım mı?
+Daha girmedin ki.|Alışkanlık işte, anam terlikle kovalardı.|Gireceğim ama.
+Tabii, çıkar.|Ayaklarım su topladı, iyi gelir valla.|Hangisini? İkisini de mi?
+Ayaklarına ne oldu?|Asfalta yapıştım, taban eridi.|Yürümeyi yeni öğ... yani çok yürüdüm.
+Kalsın.|Sen bilirsin, ev senin.|Ev senin. Şimdilik.`.split("\n;").map(b=>{let[q,...o]=b.split("\n");return[q,o.map(x=>x.split("|"))]});
+function ask(t){const p=P[cur.id],n=p[0],done=cur.asked||(cur.asked=[]),step=cur.step||0;let q="",opts=[];
+if(cur.left>0){const slip=(i,x)=>cur.m&&cur.slip&&cur.sq%4==i?pick(SLIP):x;
+if(step==0)opts=["Kimsin?","Nereden geliyorsun?","Neden buradasın?","Dışarıda ne gördün?"].map((l,i)=>[l,()=>slip(i,cur.again?fresh(AG[i],"ag"+i):p[3+i]+(i==3?" "+(cur.m&&Math.random()<.75?pick(CON):DEEP[cur.id]):""))]);
+else if(step==1&&!cur.again){q=X[cur.id][2];let j=JOB[cur.id];opts=[[j[0],()=>j[cur.m&&Math.random()<.85?2:1]],["Yanında ne var?",()=>X[cur.id][0]],["En son ne yedin?",()=>X[cur.id][1]],["Ailen nerede?",()=>p[7]]]}
+else{let tp=cur.topic||(cur.topic=fresh(TALK,"tp"));q=tp[0];opts=tp[1].map(o=>[o[0],()=>["","Şey... ","Hıı. ","Of. "][rnd(4)]+o[cur.m&&Math.random()<.65?2:1]])}}
+const back=()=>ask(t),a=opts.map(([l,f])=>[l,()=>{let x=f();cur.step=step+1;cur.left--;cur.topic=null;mode=null;ask(`Sen: ${l}\n${n} ${pick(GEST)}: “${x}”`)}]);
+const signs=SIGN.slice(0,known()).map((s,i)=>[s,i]).filter(([s,i])=>!done.includes("c"+i));
+if(chk()>0&&signs.length)a.push([`🔍 Kontrol (${chk()})`,()=>{show("Neyi kontrol edeceksin?",[...signs.map(([s,i])=>["🔍 "+s,()=>{done.push("c"+i);useChk();mode=i;ask(`Sen: ${s} kontrolü.\n${n}: “${pick(R[i])}”`)}]),["↩ Konuşmaya dön",back]])}]);
+a.push(["✅ İçeri al",()=>decide(true)],["⛔ Alma",()=>decide(false)]);
+show(t+(q?`\n\n${n}: “${q}”`:"")+(cur.left>0?`\n(Soru hakkı: ${cur.left})`:"\n(Başka soru yok. Kararını ver.)")+(step==0&&cur.gift?`\n🥫 “${OFFER[cur.id%OFFER.length]}” (+${cur.gift} porsiyon)`:"")+(step==0&&cur.beer?"\n🍺 Çantasında soğuk bir bira da var.":""),a);
+[...$("btns").children].slice(0,opts.length).forEach(b=>b.style.width="48%")}
+function decide(yes){if(!cur.m){if(yes)S.acc=(S.acc||0)+1;else S.turned=(S.turned||0)+1}if(!yes)(S.rej??=[]).push({id:cur.id,m:cur.m,s:cur.s});let p=P[cur.id],id=cur.id,m=cur.m,s=cur.s;mode=null;beep(yes?300:110,.3);S.i++;let t=`${p[0]}: “${p[yes?8:9]}”`;
+if(yes){S.in.push({id,m,s});if(cur.gift){S.food+=cur.gift;t+=`\n🥫 ${cur.gift} porsiyon buzdolabına kondu.`}if(cur.beer){S.beer++;t+=`\n🍺 Bira buzdolabına kondu.`}}else if(m||Math.random()<.5){S.ang=(S.ang||0)+1;t+=`\n💢 *GÜM GÜM* “${m?MON[rnd(MON.length)]:Math.random()<.5?X[id][3]:ANG[rnd(ANG.length)]}”`;mad=Date.now()+2500;[0,.15,.3,.45].forEach(d=>beep(60,.15,d))}
+walk={t:Date.now(),out:!yes};cur={id,gone:1};show(t,[["Devam",()=>{walk=null;const go=()=>S.i<S.end?visitor():evening();yes&&S.bags?.length&&S.in.length?askBag(S.in[S.in.length-1],go):go()}]])}
+function evening(){cur={home:-1};walk=null;mode=null;mad=0;S.log=S.log||[];
+if(S.od!=S.day){S.od=S.day;S.obs={};let bad=S.in.filter(x=>x.m),good=S.in.filter(x=>!x.m);S.in.forEach(v=>{let o=S.in.filter(x=>x!==v),t,n;
+if(v.m){let g2=good.filter(x=>x!==v);if(g2.length){t=pick(LIE);n=g2[rnd(g2.length)]}else t="Herkes çok iyi uyudu. Çok iyi."}
+else if(bad.length&&Math.random()<.7){t=pick(TRUE);n=bad[rnd(bad.length)]}else{t=pick(NEU);if(t.includes("{n}")){if(o.length)n=o[rnd(o.length)];else t="Deliksiz uyumuşum, bir şey duymadım."}}
+S.obs[v.id]=n?t.replace("{n}",P[n.id][0]):t});store.set(S)}
+show("Akşam oldu. Kapılar sustu, mumu yaktın.",[["🪟 Pencereden bak",()=>view(0)],...(S.in.length>1&&S.ch!=S.day?[["👥 Aralarında ne konuşuyorlar?",chat]]:[]),["📓 Not defteri",notes]]);$("text").textContent+="\n🛏 Uyumak için yatak odasındaki yatağa dokun."}
+function notes(){show("📓 Not defteri\n"+(S.log.slice(-12).join("\n")||"Henüz bir şey not etmedin. Evdekilere geceyi sor."),[["Geri",evening]])}
+function talk(v,t){let n=P[v.id][0],say=x=>{mode=null;talk(v,`${n}: “${x}”`)},a=[["🗨 Sohbet et",()=>sohbet(v)],["🕯 Neler yaşadın?",()=>hard(v)],["💬 Nasılsın?",()=>say(X[v.id][4])],["📖 Eskiden ne yapardın?",()=>say(STORY[v.id])],["👀 Gece bir şey fark ettin mi?",()=>{let l=`Gün ${S.day}, ${n}: ${S.obs[v.id]||"Yeni geldim, bilmiyorum."}`;if(!S.log.includes(l)){S.log.push(l);store.set(S)}say(S.obs[v.id]||"Yeni geldim, bilmiyorum.")}]];
+if(chk()>0)a.push([`🔍 Kontrol (${chk()})`,()=>show("Neyi kontrol edeceksin?",[...SIGN.slice(0,known()).map((s,i)=>["🔍 "+s,()=>{useChk();mode=i;talk(v,`${n}: “${pick(R[i])}”`)}]),["↩ Geri",()=>talk(v,`${n} bekliyor.`)]])]);
+a.push(["🚪 Evden kov",()=>{S.in=S.in.filter(x=>x!==v);S.log.push(`Gün ${S.day}: ${n} evden kovuldu.`);store.set(S);goBack()}],["↩ Geri",goBack]);show(t+`\n(Bugün kalan kontrol: ${chk()})`,a)}
+function sleep(){cur=null;let dead=[],lost=false;S.in.filter(x=>x.m&&!x.done).slice(0,1).forEach(v=>{S.in=S.in.filter(x=>x!==v);let h=S.in.filter(x=>!x.m);if(h.length>1){let d=h[rnd(h.length)];S.in=S.in.filter(x=>x!==d);dead.push(P[d.id][0]);kill(d)}else if(!h.length)lost=true});
+let t=dead.length?`Gece çığlık duyuldu. ${dead.join(", ")} sabah cansız bulundu. Siyah bir torbaya koydun.`:"Sessiz bir gece. Herkes sabahı gördü.";if(lost){t="Gece yatağının ucunda biri duruyordu. Gözlerini sımsıkı kapattın. Dolabı boşaltıp gitti. Hayattasın. (−3 erzak)";S.food=Math.max(0,S.food-3)}
+if(0){let n=S.in.length;store.del();if(S.cure)t+=S.cure>1?"\nGönderdiğin örneklerle aşı bulundu: SALGIN BİTTİ.":"\nGönderdiğin örnek sayesinde aşı çalışmaları umut veriyor.";cur={win:10,m:0};return show(t+`\n\nHava döndü. ${n} insanla çıktın. `+(n>=9?"Senin kapın sayesinde bir mahalle yaşıyor. MÜKEMMEL SON":n>=4?"Hayattasınız. İYİ SON":"Ev çok sessiz. YALNIZ SON"),[["Ana menü",menu]])}
+S.day++;S.end=S.i+2+rnd(2);ensure();t+=rand()+realize();S.ang=0;store.set(S);show(t,[["Sabah oldu",()=>postman(0)]])}
+const cv=$("c"),g=cv.getContext("2d"),r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},poly=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y])=>g.lineTo(x,y));g.fill()};
+cv.width=320;cv.height=440;g.imageSmoothingEnabled=false;
+const hash=i=>{let v=Math.sin(i*91.7)*4375.5;return v-Math.floor(v)};
+function yard(){let d=S?DI()+1:1,dark=d==8,t=Date.now()/1000;
+let sg=g.createLinearGradient?g.createLinearGradient(0,0,0,116):null;if(sg){sg.addColorStop(0,dark?"#05060f":["#b8532a","#b97534","#5c2a28","#4a0c10","#8a4020","#3a3248","#8c2414","#05060f","#9a8058","#3c4854"][d-1]);sg.addColorStop(1,dark?"#1a1c2e":["#f2b45c","#ecc574","#d07040","#c23a1e","#e09048","#9a8088","#f0703c","#1a1c2e","#e8d0a0","#8a98a0"][d-1])}
+r(0,0,160,116,sg||"#d9772f");
+if(dark)for(let i=0;i<50;i++)r(hash(i)*160,hash(i+9)*100,.8,.8,"#fff");
+else if(d<10){disc(122,56,22+Math.sin(t*2),"#ffe0802a");disc(122,56,15,"#ffd97055");disc(122,56,9+d*.4,"#fff4c8");if(d>3&&d<8)disc(100,70,5,"#ffb060")}
+else for(let i=0;i<16;i++)disc((hash(i)*220+t*4)%200-20,20+hash(i+5)*50,9+hash(i+2)*9,"#2e3842cc");
+if(d<8||d==9)for(let i=0;i<4;i++){let x=(i*53+t*2.5)%210-25,y=42+i*13;for(let k=0;k<4;k++)r(x+k*7-k%2*3,y-(k%3)*2,13,3+k%2*2,"#fff2")}
+poly("#0004",[0,104],[30,90],[62,104],[100,86],[132,102],[160,92],[160,116],[0,116]);
+// uzaktaki müstakil evler
+for(const[x,w,y,c]of[[10,30,94,"#5a4038"],[46,22,100,"#48404a"],[96,28,96,"#4e3a30"],[130,28,92,"#544648"]]){r(x,y,w,116-y,c);poly("#2e1c18",[x-3,y],[x+w/2,y-12],[x+w+3,y]);r(x+4,y+6,5,6,dark||d>5?"#ffd87a":"#1c1416");r(x+w-9,y+6,5,6,"#1c1416");r(x+w/2-2,y+10,5,12,"#22140f")}
+r(0,114,160,14,"#34302e");for(let i=0;i<8;i++)r(i*22+4,120,10,1,"#a89a70");r(20,110,26,9,"#6a2e28");r(25,105,15,6,"#3a4450");disc(26,120,3,"#0c0a0a");disc(40,120,3,"#0c0a0a");
+r(0,128,160,92,"#7a6636");for(let i=0;i<260;i++){let x=hash(i)*160,y=129+hash(i+500)*70;r(x,y,1,1+hash(i+7)*3,i%3?"#a08a48":"#4e4220")}
+poly("#8a857a",[70,128],[90,128],[124,200],[36,200]);for(let y=132,s=4;y<198;y+=s,s*=1.28){let w=10+(y-128)*.47;r(80-w,y,w*2,.8,"#4e4a42");r(80+Math.sin(y)*w*.4,y,.8,s,"#4e4a42")}
+// çit ve bahçe kapısı
+for(const[a,b]of[[0,62],[98,160]]){r(a,135,b-a,2.5,"#5a3c24");r(a,145,b-a,2.5,"#5a3c24");for(let x=a+2;x<b-2;x+=8){r(x,130,4,22,"#b09a78");poly("#b09a78",[x,130],[x+2,126],[x+4,130]);r(x+3,130,1,22,"#0004")}}
+for(const x of[62,94]){r(x,124,5,30,"#6a4a2c");r(x-1,122,7,3,"#8a6a44")}poly("#8a6a44",[67,130],[72,134],[72,154],[67,150]);
+// kuru ağaç, çalı, posta kutusu
+r(26,100,5,62,"#2a1a12");for(const[x,y,a,b]of[[28,104,12,86],[28,112,46,94],[28,124,14,108],[28,100,34,78],[40,100,50,100]]){g.strokeStyle="#2a1a12";g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()}
+for(let i=0;i<22;i++)disc(128+hash(i)*24,148+hash(i+3)*14,3+hash(i+8)*3,i%3?"#4a5a2a":"#6a6a2c");r(112,142,2,20,"#444");r(106,132,14,11,"#8a2e26");r(106,132,14,3,"#b04a3a");r(119,134,2,6,"#e8c040");
+// veranda
+r(0,188,160,32,"#5a3a24");for(let x=0;x<160;x+=14)r(x,188,1,32,"#2e1c10");r(0,188,160,2,"#8a5e3a");
+for(const x of[12,142]){r(x,24,7,166,"#5a3a24");r(x,24,2,166,"#7a5434");r(x-2,182,11,8,"#3a2414")}r(0,28,160,9,"#4a2e1c");r(0,36,160,2,"#2a180e");
+r(42,37,1,8,"#222");r(38,45,9,10,"#3a3028");r(40,47,5,6,"#ffd87a");disc(42.5,50,12,"#ffc85022");
+r(128,180,13,10,"#9a4a2a");for(let i=0;i<6;i++)r(129+i*2,170+hash(i)*5,1.5,11,"#6a5a24");
+for(const[x,w,y]of[[10,30,94],[46,22,100],[96,28,96],[130,28,92]])for(let k=1;k<4;k++)r(x+k*3,y-k*3,w-k*6,.6,"#fff2");
+for(let i=0;i<26;i++){let x=i%2?hash(i+31)*52:108+hash(i+31)*50,y=160+hash(i+77)*24;r(x,y,.8,4,"#4e5a24");r(x-1,y-1,3,2,["#e8c040","#d86a4a","#e8e0c8"][i%3])}
+for(let i=0;i<22;i++)r(hash(i+4)*150,192+hash(i+8)*24,8,.6,"#0005");
+if(dark)r(0,0,160,220,"#02031080");
+if(d==10)for(let i=0;i<90;i++)r(hash(i)*160,(t*140+i*29)%220,.5,6,"#cde6")}
+const LOOK="sygeq,#6d4a5e,#c8c4bc,1.08,.9;hpv,#b5562e,#2a2420,.95,1.02;wpd,#6e93a0,#4a3426,.9,.98;mkae,#8a8478,#bbbbbb,1.16,.94;owpx,#55604a,#17171a,.87,.96;bhn,#3f5a78,#4a3426,1.14,1.03;ugs,#7a6440,#4a3426,.93,.96;tmk,#4a4a52,#555555,1.2,.98;ls,#a2506a,#b8893c,.9,1;ckbge,#5d5348,#dddddd,.96,.88;y,#46705e,#222222,.92,.95;ogz,#35343c,#4a3426,.9,1.07;usa,#9a5a3a,#6a3c22,1.1,.93;tg,#6b5a46,#2a2420,.95,1.08;ysae,#4f5670,#999999,1.18,.88;m,#77766f,#17171a,1.1,1;olg,#6a4944,#17171a,.86,.99;jbe,#3c4438,#8a8780,1.12,1.04;w,#8a7a9a,#6a3c22,.9,.94;tgk,#56606a,#2a2420,1.02,.97;zdg,#3f6a5a,#7a3a22,.95,.99;vjm,#4a4a44,#555555,1.08,.96;qwz,#8a2f3a,#17171a,.88,1.03;vakb,#c9c4b8,#3a2a20,1.25,1.02;hxs,#2f4a78,#4a3426,1.12,.95;abn,#d9d4c8,#17171a,1,1.08".split(";").map(s=>s.split(","));
+LOOK.push(..."gl,#7a4a6a,#4a3426,.95,1;tkm,#3a4a3a,#999999,1.15,1.05;wv,#3a8a7a,#2a2420,.9,1.03;ajb,#8a6a3a,#4a3426,1.12,.98;usq,#c85a6a,#dddddd,1.05,.9;hvb,#4a4a52,#17171a,1.18,1.04".split(";").map(s=>s.split(",")));
+function person(n,k,post,step){let[f,c,hc,w,ht]=post?["h","#3d5168","#2a2420",1,1]:LOOK[n%LOOK.length],F=x=>f.includes(x),a=step?Math.sin(step)*3:0,sk=["#c9b29b","#b08c70","#d6c2ae","#a57e62"][n%4];
+g.save();g.translate(80,183);g.scale(w,ht);g.translate(-80,-183);r(63,182,35,4,"#0007");const ink="#0b0807";r(69,139,9,43,ink);r(82,139,9,43,ink);
+for(const[x,o]of[[70,a],[83,-a]]){let u=Math.max(o,0);r(x,140,7,41-u,F("s")?sk:"#3b3a37");r(x-1,180-u,10,5,"#14100e");r(x,181-u,4,1,"#777")}
+g.translate(0,step?Math.abs(a)/3:Math.sin(Date.now()/600+n)*.5);r(57.8,98,9.4,42,ink);r(93.8,98,9.4,42,ink);poly(ink,[64.8,96.4],[75,93],[86,93],[96.2,96.4],[93,142.5],[68,142.5]);r(70.8,67,19.4,25,ink);
+if(F("p"))r(58,99,45,36,"#4d3a26");if(F("o"))poly(c,[67,96],[66,76],[80,60],[95,76],[94,96]);if(F("l"))r(68,70,25,36,hc);
+if(F("s")){poly(c,[68,134],[93,134],[101,168],[60,168]);for(let i=0;i<5;i++)r(65+i*8,142,.8,25,"#0004")}
+for(const[x,o]of[[59,-a],[95,a]]){r(x,99+o/2,7,37,c);r(x,99+o/2,2,37,"#0004");r(x+1,134+o/2,5,9,sk);r(x,132+o/2,7,2,"#0005")}
+poly(c,[66,97],[75,94],[86,94],[95,97],[92,141],[69,141]);poly("#0003",[66,97],[73,96],[72,141],[69,141]);poly("#fff1",[86,95],[95,97],[92,120]);
+if(F("t")){poly("#ddd9ce",[73,95],[88,95],[80.5,122]);poly("#6a2b28",[79,99],[82,99],[83,117],[80.5,121],[78,117])}else{poly("#0005",[74,94],[87,94],[80.5,107]);for(let i=0;i<4;i++)r(80,110+i*7,1.5,1.5,"#ddd8")}
+if(F("a")){r(71,115,19,42,"#cfc9b8");r(75,128,11,8,"#0002")}else if(!F("s")){r(69,138,23,3,"#221d1a");r(78,138,4,3,"#aa9")}
+if(F("p")){r(68,96,3,30,"#3a2a1a");r(90,96,3,30,"#3a2a1a")}
+r(77,88,7,9,sk);r(77,90,7,2,"#0004");r(72,68,17,23,sk);r(74,91,13,2,sk);r(70.5,72,2,15,sk);r(88.5,72,2,15,sk);r(84,72,5,19,"#0001");
+for(const x of[74,83]){r(x,77,4.5,1,F("k")?"#665":hc);r(x,79.5,4,2.2,"#e8e4dc");r(x+1.3,79.5,1.7,2.2,"#141210")}
+r(80,80,1,6,"#0003");r(79,85.5,3,1,"#0004");r(77,88,7,1.2,k?"#8e3a40":"#6e4a40");
+if(F("e")){r(75,83,4,.6,"#0004");r(83,83,4,.6,"#0004");r(76,72,9,.6,"#0003")}
+r(93,99,1.5,34,"#fff3");r(72,119,6,.8,"#0005");r(84,127,6,.8,"#0005");r(74.3,79.6,1,.9,"#fff");r(83.3,79.6,1,.9,"#fff");r(73,84,3,2,"#a0403026");r(86,84,3,2,"#a0403026");r(75,65,8,1.2,"#fff3");
+if(F("g")){for(const x of[72.5,82]){r(x,78,7,.8,"#111");r(x,83,7,.8,"#111");r(x,78,.8,5,"#111");r(x+6.2,78,.8,5,"#111")}r(79.5,80,2.5,.8,"#111")}
+if(F("m"))r(75,86.5,11,2.2,hc);if(F("b")){poly(hc,[72,83],[75,89],[86,89],[89,83],[86,98],[75,98]);r(77,88,7,1.5,"#4a2a28")}
+if(F("y"))poly("#8a3f3a",[68,100],[68,74],[72,63],[89,63],[93,74],[93,100],[88,92],[89,71],[72,71],[73,92]);
+else if(F("k")){r(70,72,3,12,hc);r(88,72,3,12,hc);r(76,69,5,2,"#fff3")}
+else{r(70,64,21,8,hc);r(73,61,15,4,hc);for(let i=0;i<8;i++)r(71+i*2.4,71,1.6,1+hash(i+n)*4,hc);r(70,68,3,F("l")?30:11,hc);r(88,68,3,F("l")?30:11,hc)}
+if(F("u"))r(75,55,11,8,hc);if(F("w")){r(91,70,6,9,hc);r(93,78,5,18,hc)}
+if(F("h")){r(69,62,23,8,post?"#233247":"#2f3a2c");r(68,69,26,2.5,"#111");if(post)r(79,63,3,3,"#d9b23c")}
+if(F("c")){r(101,134,2,48,"#6a4a2a");r(96,134,7,2,"#6a4a2a")}
+if(F("z"))for(let i=0;i<14;i++)r(66+hash(i+n)*24,58+hash(i*3+n)*14,6,6,hc);
+if(F("j")){r(69,61,23,11,"#7a2f2a");r(69,69,23,3,"#4a1c1a");r(78,57,5,5,"#ddd")}
+if(F("v")){poly("#d9a21c",[68,98],[77,97],[77,138],[70,138]);poly("#d9a21c",[84,97],[93,98],[91,138],[84,138]);r(70,120,7,3,"#eee");r(84,120,7,3,"#eee")}
+if(F("q")){r(73,93,15,6,"#c9b23c");r(83,98,5,20,"#c9b23c")}
+if(F("n")){r(71,70,19,4,"#e8e4da");r(84,70,3,3,"#a22")}
+if(F("d")){r(74,83,13,9,"#9fc3c8");r(70,83,4,1,"#ddd");r(87,83,4,1,"#ddd")}
+if(F("x")){r(72,78,8,5,"#0b0b0d");r(82,78,8,5,"#0b0b0d");r(79,79,4,1,"#0b0b0d")}
+if(post){r(50,132,18,20,"#7a5a36");r(52,135,14,8,"#d9d3c0");poly("#4a3520",[67,132],[92,97],[94,98],[68,137])}g.restore()}
+function inset(m,bad){r(92,10,64,50,"#d9d6c8");r(94,12,60,46,"#15161a");
+if(m>4)return extra(m,bad);
+if(m==0){r(104,22,40,24,"#6b2f2f");for(let i=0;i<6;i++){r(106+i*6,24,5,bad?10:7+i%3*2,bad?"#fff":"#b9a46c");r(106+i*6,bad?35:37,5,bad?10:8-i%2*2,bad?"#fff":"#a8925c")}}
+if(m==1){r(106,36,36,20,"#c2a58d");for(let i=0;i<4;i++){r(108+i*9,18,6,20,"#c2a58d");r(109+i*9,19,4,6,"#e6cfc0");if(bad)r(109+i*9,19,4,4,"#2b1a0c")}}
+if(m==2)for(const x of[100,128]){r(x,28,22,13,bad?"#d99":"#eee");r(x+8,30,7,9,"#2a1d14");if(bad)for(let i=0;i<5;i++){r(x+1+i,29+i*2,4,1,"#a11");r(x+17-i,39-i*2,4,1,"#a11")}}
+if(m==3){r(98,16,52,38,"#34404a");if(!bad)for(let i=0;i<130;i++)r(124+Math.cos(i)*(i%13),35+Math.sin(i*2.3)*(i%9),2,2,"#dfe8ee66")}
+if(m==4){poly("#e8d99a",[94,58],[112,14],[136,14],[154,58]);r(121,20,7,7,"#333");r(119,27,11,16,"#333");r(121,43,3,7,"#333");r(126,43,3,7,"#333");if(!bad)poly("#4a4228",[120,50],[130,50],[150,57],[136,57])}}
+function fig(x,y,s,c){r(x,y,3*s,3*s,c);r(x-s,y+3*s,5*s,8*s,c);r(x,y+11*s,s,6*s,c);r(x+2*s,y+11*s,s,6*s,c)}
+function demon(z){g.save();g.translate(80,185);g.scale(z,z);g.translate(-80,-183);let w=Math.sin(Date.now()/300)*2;r(72,135,3,48,"#08070a");r(86,135,3,48,"#08070a");poly("#0c0a0e",[68,70],[93,70],[89,140],[72,140]);for(const x of[62,96]){r(x,74,3,88+w,"#0c0a0e");for(let i=-1;i<2;i++)r(x+i*3,162+w,1,10,"#0c0a0e")}
+g.translate(80,56);g.rotate(.25+w/30);r(-10,-14,20,28,"#cfc8bc");r(-7,-6,5,5,"#000");r(3,-6,5,5,"#000");r(-5,-4,1.5,1.5,"#fff");r(5,-4,1.5,1.5,"#fff");r(-9,5,18,6,"#200");for(let i=0;i<9;i++)r(-9+i*2,5,1.2,3,"#fff");g.restore()}
+function fig(x,y,s,c){r(x,y,3*s,3*s,c);r(x-s,y+3*s,5*s,8*s,c);r(x,y+11*s,s,6*s,c);r(x+2*s,y+11*s,s,6*s,c)}
+function disc(x,y,a,c){g.beginPath();g.arc(x,y,a,0,7);g.fillStyle=c;g.fill()}
+function street(d,t){let w=Math.sin(t*5);
+if(d==1){r(66+w*2,196,16,8,"#8a8f99");disc(83+w*2,196,4,"#8a8f99");r(58+w*2,196-Math.abs(w)*10,12,3,"#aab");r(87+w*2,196,3,2,"#c93")}
+if(d==2){let on=w>0;r(92,176,40,14,"#234");r(100,168,22,9,"#456");disc(100,190,5,"#000");disc(124,190,5,"#000");if(on){disc(92,181,4,"#ffd");poly("#ffd5",[92,179],[40,165],[40,200],[92,184])}}
+if(d==3){r(126,104,24,4,"#555");fig(134,88,1,"#000");r(138+w*3,92,8,2,"#000");for(let i=0;i<10;i++)r(146-i*7,93+Math.sin(i/3+t*3)*4+i*3,7,1,"#ddc")}
+if(d==4){let x=80+Math.sin(t/2)*45;disc(x,110,30,"#0a0506");disc(x,110,18,"#e8dcc0");disc(x+Math.sin(t)*7,110,9,"#811");disc(x+Math.sin(t)*7,110,4,"#000")}
+if(d==5){let x=80+Math.sin(t*2)*20;r(x,0,1,150,"#cba");r(x-13,150,27,15,"#8a6030");r(x-13,150,27,3,"#b88a50");r(x-7,143,6,8,"#eee");r(x+2,145,8,6,"#532")}
+if(d==6){r(100,182,18,13,"#7a5a36");r(103,185,12,6,"#ddd");let x=10+(t*7)%70;r(x,190,20,6,"#050305");disc(x+22,190,5,"#050305");r(x+22,188,2,2,"#fff")}
+if(d==7){fig(72,160,2,"#3a2a22");r(84+w,158,5,12,"#9cf8");r(73,162,2,2,"#ddd")}
+if(d==8&&Math.sin(t*(t%6<3?11:4))>0){disc(120,100,9,"#ffc5");disc(120,100,3,"#fff")}
+if(d==9)for(let i=0;i<7;i++){let x=18+i*20,y=168+i%2*12;disc(x,y,7,"#ddd5c8");r(x-4,y-3,2,2,"#000");r(x+2,y-3,2,2,"#000");disc(x,y+3,2+Math.abs(Math.sin(t*4))*2,"#100")}
+if(d==10){for(let i=0;i<5;i++){g.strokeStyle=["#f66","#fa4","#fe6","#6c8","#68f"][i]+"9";g.lineWidth=3;g.beginPath();g.arc(80,120,70-i*3,3.14,6.28);g.stroke()}for(let i=0;i<12;i++)r(12+hash(i)*130,12+(t*8+i*29)%180,2,4,"#eff9")}}
+function outside(d,m){let t=Date.now()/1000,dark=d==8;r(0,0,160,220,["#e08a3c","#d9a04e","#8a4a34","#6e1414","#b8622e","#5a4a62","#c23c1c","#0a0c18","#c9a878","#56636e"][d-1]);
+if(m==2){if(d<10){let R=20+d*3;for(let i=0;i<16;i++){let a=i*.393+t/5;poly("#ffd97044",[80,90],[80+Math.cos(a)*120,90+Math.sin(a)*120],[80+Math.cos(a+.15)*120,90+Math.sin(a+.15)*120])}disc(80,90,R+6+Math.sin(t*2)*3,"#ffd97055");disc(80,90,R,dark?"#9a1a10":"#fff2c0");if(d>3&&d<8)disc(130-d*7,150-d*5,14,"#ffb060");if(d==9){g.save();g.translate(80,90);g.scale(1,t%4<.2?.08:.5);disc(0,0,30,"#fff");disc(Math.sin(t)*8,0,15,"#a01808");disc(Math.sin(t)*8,0,7,"#000");g.restore()}}
+else{for(let i=0;i<40;i++)disc((hash(i)*220+t*6)%200-20,hash(i+5)*170,10+hash(i+9)*16,"#39424ccc");if(t%3<.12)r(0,0,160,220,"#fff6")}
+if(d==1)for(let i=0;i<9;i++){let x=(t*14+i*23)%200-20,y=30+i*19,f=Math.sin(t*8+i)*3;r(x,y+f,4,1,"#211");r(x+4,y,2,2,"#211");r(x+6,y+f,4,1,"#211")}
+if(d==2){g.strokeStyle="#fff6";g.lineWidth=2;g.beginPath();g.arc(80,90,52+Math.sin(t)*3,0,7);g.stroke()}
+if(d==3)for(let i=0;i<40;i++){let y=220-(t*18+i*23)%230;disc(20+i%3*55+Math.sin(t+i)*9,y,7+(220-y)/16,"#1a141499")}
+if(d==4)for(let i=0;i<30;i++)disc(hash(i)*160,150+hash(i+1)*60,1,"#fc8");
+if(d==5){let x=34+Math.sin(t/3)*14;disc(80-x,90,13,"#ffe0a0");disc(80+x,90,13,"#ff9050");for(let i=0;i<8;i++)r(80+Math.sin(t*9+i)*x*.4,86+i,2,1,"#fff")}
+if(d==6)for(let i=0;i<150;i++)r((hash(i)*200+Math.sin(t+i)*9)%160,(t*22+i*31)%220,2,2,i%5?"#999a":"#f83a");
+if(d==7)for(let y=10;y<215;y+=9)for(let x=0;x<160;x+=8)r(x,y+Math.sin(t*4+x/14+y)*3,7,1,"#ffd0502e");
+if(d==8){for(let i=0;i<60;i++)if(Math.sin(t*2+i)>-.6)r(hash(i)*160,hash(i+4)*220,1,1,"#fff");r((t*90)%400-100,40+(t*30)%130,18,1,"#fdd")}
+}
+else if(m==1){r(0,0,160,40,"#0002");r(24,52,112,120,"#4a3428");poly("#2e1a14",[12,56],[80,16],[148,56]);r(112,22,10,22,"#3a2018");r(0,172,160,48,"#6a5830");for(let x=4;x<160;x+=10)r(x,160,4,24,"#a08a6a");r(0,168,160,2,"#5a3c24");
+let[a,b]=[[1,0],[1,0],[2,0],[1,1],[2,1],[0,1],[1,0],[1,0],[0,2],[2,0]][d-1];r(40,62,82,72,"#111");r(44,66,74,64,dark?"#5a3a1a":"#d9a04e");
+for(let i=0;i<a;i++)fig(52+i*22,88+Math.sin(t+i)*1,2.2,"#2a1a14");for(let i=0;i<b;i++){fig(96-i*40,66,3.7,"#070509");r(98-i*40,70,2,2,"#fff");r(103-i*40,70,2,2,"#fff")}
+let w=Math.sin(t*3);
+if(d==1){for(let i=0;i<4;i++){r(44+i*9,126,5,6,"#853");disc(46+i*9,124,3,"#d46")}for(let i=0;i<5;i++)r(62,104+(t*30+i*5)%22,1,3,"#8cf")}
+if(d==2)r(44,66,74,32+((t*12)%32),"#4a5a7a");
+if(d==3){r(50,112,60,4,"#431");for(let i=0;i<6;i++)disc(78+Math.sin(t+i)*4,110-(t*9+i*6)%34,3,"#fff3")}
+if(d==4){let y=72+w*3;disc(96,y,9,"#070509");r(91,y-2,3,2,"#fff");r(98,y-2,3,2,"#fff")}
+if(d==5){r(46,112,70,5,"#431");fig(96,92,2.2,"#2a1a14");for(let i=0;i<3;i++)r(56+i*24,108,8,4,"#ddd")}
+if(d==6){r(62+Math.max(0,Math.sin(t*6))*5,90,7,10,"#cfc8bc")}
+if(d==7&&w>0){r(52,122,4,3,"#fff");r(60,122,4,3,"#fff")}
+if(d==8){r(62+w*7,82,4,16,"#2a1a14");disc(64+w*7,80,3,"#2a1a14")}
+if(d==9)for(const x of[60,100]){r(x+w*4,100,12,2,"#fff");for(let i=0;i<5;i++)r(x+w*4+i*2.4,100,1,4,"#fff")}
+if(d==10)for(let i=0;i<2;i++){let x=52+i*22;r(x-7,82+w*3,3,14,"#2a1a14");r(x+13,82-w*3,3,14,"#2a1a14")}
+r(108,116,3,10,"#eee");disc(109.5,113,2+Math.random(),"#fc4");r(80,66,3,64,"#2a2428");r(36,134,90,5,"#554");if(d==10)for(let i=0;i<110;i++)r(hash(i)*160,(t*130+i*29)%220,.6,6,"#cde6")}
+else{if(d<10&&!dark){disc(112,48,16+d*2+Math.sin(t)*2,"#ffd97055");disc(112,48,10+d*2,"#fff2c0")}
+for(let i=0;i<7;i++){let x=i*24-4,y=112+hash(i)*22;g.save();g.translate(x+11,160);if(d==7)g.rotate(Math.sin(i*5)*.14);g.translate(-x-11,-160);r(x,y,22,160-y,"#1d1a1e");poly("#120e10",[x-2,y],[x+11,y-14],[x+24,y]);for(let j=0;j<12;j++)r(x+3+j%3*6,y+5+(j/3|0)*7,3,4,!dark&&hash(i*30+j)<.07?"#ffd87a":"#35303a");g.restore();
+if(d==3&&i%3==1)for(let f=0;f<22;f++)r(x+hash(f)*20,y-hash(f+i)*14*Math.abs(Math.sin(t*5+f)),3,8,f%2?"#ff7a18":"#ffd23c")}
+r(0,160,160,60,"#2a2628");for(let i=0;i<8;i++)r(i*22,188,11,2,"#776");
+if(d==1)for(let i=0;i<6;i++){let y=(t*40+i*47)%170;r(20+i*23+Math.sin(t+i)*4,y,5,1.5,"#1a1210")}
+if(d==2)for(const x of[14,78,120]){r(x,178,26,9,"#5a2c28");r(x+5,172,15,7,"#444a55");r(x+3,186,6,4,"#000");r(x+18,186,6,4,"#000")}
+if(d==4)for(let i=0;i<3;i++)fig((i*60+t*3)%190-15,70+i*8,5.5-i,"#0a0506");
+if(d==5||d==3)for(let i=0;i<9;i++)fig((i*19+t*5)%180-10,146+i%3*8,1,"#0d0b0c");
+if(d==6){for(let i=0;i<9;i++)disc((hash(i)*200+t*5)%200-20,110+i*10,26,"#8884");for(let i=0;i<80;i++)r(hash(i)*160,(t*14+i*37)%220,1,1,"#ddd")}
+if(dark){r(0,0,160,220,"#0007");for(let i=0;i<14;i++)if((t+i)%5>.4){let x=12+hash(i)*134,y=140+hash(i+3)*58;r(x,y,1.5,1.5,"#ff4");r(x+4,y,1.5,1.5,"#ff4")}}
+if(d==9)for(let i=0;i<12;i++){let x=12+i*12,y=150+i%3*14;fig(x,y,1.3,"#111");r(x,y+1,1,1,"#fff");r(x+2.5,y+1,1,1,"#fff")}
+if(d==10){for(let i=0;i<130;i++)r(hash(i)*160,(t*130+i*29)%220,.6,6,"#cde6");for(let i=0;i<4;i++)fig(20+i*36,172,1,"#1118")}
+if(S&&S.ang&&d<10)fig(70,190,1.6,"#000");street(d,t)}
+if(Date.now()<jump)demon(1.5);
+for(const[x,y,w,h]of[[0,0,160,9],[0,205,160,15],[0,0,9,220],[151,0,9,220],[0,112,9,4],[151,112,9,4]])r(x,y,w,h,"#3b2a1e");
+for(const x of[9,135]){r(x,9,16,196,"#4a2a30");for(let i=0;i<4;i++)r(x+2+i*4,9,2,196,"#0004")}}
+const bg=document.createElement("canvas");bg.width=320;bg.height=440;
+let loc=0,hits=[],base=null;
+const ROOMS=["SALON","YATAK","MUTFAK","BANYO","ÇALIŞMA"];
+// herkese ayrı oda; hepsi dolunca paylaşılır
+function place(){for(const v of S.in)if(v.r==null){let n=i=>S.in.filter(x=>x.r===i).length;v.r=[1,2,3,4,0].reduce((a,i)=>n(i)<n(a)?i:a,1)}}
+function snap(){return{cur,t:$("text").textContent,b:[...$("btns").children]}}
+function goBack(){mode=null;if(!base)return evening();cur=base.cur;$("text").textContent=base.t;$("btns").replaceChildren(...base.b);base=null}
+function talkTo(v){if(!(cur.id>=0))base=snap();S.log=S.log||[];S.obs=S.obs||{};cur={home:v.id,id:v.id,s:v.s||(v.m?[0,1]:[]),knock:cur.knock};mode=null;talk(v,`${P[v.id][0]}: “${greet(v)}”`)}
+function goRoom(i){if(cur.id>=0)goBack();loc=i;beep(55,0);beep(55,0,.18)}
+function door(){if(typeof cur.knock=="function")return cur.knock();let s=snap();cur={look:1};show("Delikten baktın: bahçe boş.",[["↩ Geri",()=>{cur=s.cur;$("text").textContent=s.t;$("btns").replaceChildren(...s.b)}]])}
+function room(){evening()}
+const sky=()=>["#e08a3c","#d9a04e","#8a4a34","#6e1414","#b8622e","#5a4a62","#c23c1c","#0a0c18","#c9a878","#56636e"][DI()];
+function win(x,y){r(x,y,42,52,"#241a12");r(x+3,y+3,36,46,sky());r(x+20,y+3,2,46,"#241a12");for(const d of[8,30])poly("#7a5734",[x-4,y+d+3],[x+46,y+d-2],[x+46,y+d+6],[x-4,y+d+11])}
+function glow(x,y){for(let i=3;i>0;i--){g.beginPath();g.arc(x,y,i*22+Math.sin(Date.now()/130),0,7);g.fillStyle="#ffa03012";g.fill()}}
+function salon(){r(0,0,160,152,"#54432f");for(let x=4;x<160;x+=12){r(x,0,4,152,"#4a3a29");for(let y=8;y<150;y+=18)r(x+7,y,2,2,"#6b5438")}
+r(0,152,160,68,"#36251a");for(let y=156,s=5;y<220;y+=s,s+=2)r(0,y,160,.8,"#1f140d");r(0,149,160,4,"#2a1d13");win(10,28);
+r(118,22,34,128,"#2c1f16");r(122,27,26,119,"#4b3322");r(143,88,3,3,"#c9a24a");disc(135,58,3,"#c9a24a");disc(135,58,1.5,"#111");for(const y of[105])poly("#7a5734",[114,y],[156,y+8],[156,y+15],[114,y+7]);
+r(64,36,26,20,"#8a6a3a");r(67,39,20,14,"#8b9a8a");r(72,45,4,8,"#333");r(79,43,4,10,"#543");r(96,34,14,14,"#ddd5c0");r(102.5,37,1,5,"#222");r(103,41,4,1,"#222");
+r(8,112,112,52,"#3f5446");r(4,128,12,42,"#35483b");r(112,128,12,42,"#35483b");r(12,152,104,16,"#4a6252");r(63,114,1,50,"#2d3f33");r(14,114,48,14,"#4d6450");r(65,114,48,14,"#4d6450");r(16,116,16,14,"#8a4a3a");r(19,119,10,2,"#b06a4a");
+r(14,172,132,28,"#5e262c");r(18,175,124,22,"#7a353a");for(let x=22;x<140;x+=10){r(x,178,4,4,"#c9a24a66");r(x+5,190,4,4,"#c9a24a66")}
+r(139,166,13,14,"#8a4a2a");for(let i=0;i<9;i++)disc(145+Math.sin(i*2.4)*7,156-i%5*3,3.5,i%2?"#4a6a38":"#3a5430");
+r(79.5,0,1,12,"#111");poly("#6a4a2c",[72,18],[76,11],[84,11],[88,18]);r(77,18,6,3,"#ffe6a0");poly("#ffd97012",[72,19],[88,19],[120,152],[40,152])}
+function bedroom(){r(0,0,160,152,"#3c4456");for(let x=8;x<160;x+=20)for(let y=10;y<150;y+=20){r(x,y,2,6,"#56607a");r(x-2,y+2,6,2,"#56607a")}r(0,152,160,68,"#3a2b22");win(96,26);
+r(8,44,36,110,"#4a3020");r(25,46,1.5,106,"#2a1a10");r(20,96,3,8,"#c9a24a");r(30,96,3,8,"#c9a24a");
+r(52,106,6,62,"#5a3a26");r(56,132,100,24,"#8a3a44");r(56,132,100,5,"#a85058");r(60,122,26,12,"#e4ded0");r(56,156,100,10,"#5a3a26");for(let x=90;x<154;x+=16)r(x,138,7,16,"#0002");
+r(138,108,16,24,"#4a3020");r(144,96,3,12,"#888");r(138,86,15,11,"#e8b860");glow(145,94)}
+function kitchen(){r(0,0,160,152,"#8a8a74");for(let x=0;x<160;x+=14)r(x,0,.8,152,"#6a6a58");for(let y=0;y<150;y+=14)r(0,y,160,.8,"#6a6a58");for(let x=0;x<160;x+=20)for(let y=152;y<220;y+=14)r(x+((y/14|0)%2)*10,y,10,14,"#5a4a3c"),r(x+10-((y/14|0)%2)*10,y,10,14,"#3a3028");win(52,20);
+r(100,24,56,40,"#6a4a30");r(127,26,1.5,36,"#3a2a1a");for(let i=0;i<3;i++){let x=104+i*18;r(x+4,70,1,10,"#333");disc(x+4,86,7,"#444a50")}
+r(40,110,120,6,"#b9b4a4");r(40,116,120,50,"#6a4a30");for(let x=70;x<150;x+=30){r(x,120,1.5,42,"#3a2a1a");r(x+5,126,3,8,"#c9a24a")}
+r(108,96,28,14,"#8a8f94");r(106,94,32,3,"#aaa");let t=Date.now()/90;for(let i=0;i<5;i++)disc(122+Math.sin(t/6+i)*4,92-(t+i*7)%34,2.5,"#fff3");r(112,108,20,3,"#f70");r(56,102,22,8,"#cfd6d8");r(66,90,2,12,"#999");r(60,90,8,2,"#999")}
+function bathroom(){r(0,0,160,152,"#7fa09a");for(let x=0;x<160;x+=16)r(x,0,1,152,"#c8d8d4");for(let y=0;y<150;y+=16)r(0,y,160,1,"#c8d8d4");r(0,152,160,68,"#4a5450");for(let x=0;x<160;x+=22)r(x,152,1,68,"#2a3230");
+r(14,40,38,48,"#c9a24a");r(17,43,32,42,"#b8ccd4");poly("#fff8",[20,80],[34,46],[38,46],[24,80]);r(30,43,1,18,"#334");r(30,60,9,1,"#334");r(12,108,44,12,"#eef2f0");r(28,120,12,34,"#dde4e2");r(32,98,3,10,"#999");r(32,98,9,2,"#999");let d=(Date.now()/8)%14;r(39,101+d,1.5,3,"#8cf");
+r(66,28,94,2,"#666");for(let i=0;i<5;i++)r(112+i*10,30,10,92,i%2?"#b06a6a":"#c88282");r(70,122,90,40,"#eef2f0");r(70,122,90,5,"#fff");r(76,162,6,8,"#c9a24a");r(148,162,6,8,"#c9a24a")}
+function study(){r(0,0,160,152,"#4e3a3a");for(let x=6;x<160;x+=10)r(x,0,3,152,"#44302f");r(0,152,160,68,"#2e2218");r(20,164,120,30,"#6a2a2a");r(26,169,108,20,"#8a4a30");
+r(6,30,48,124,"#3a2517");for(let s=0;s<4;s++){r(9,34+s*30,42,26,"#1d120a");for(let i=0;i<8;i++){let y=38+s*30+(i*7+s)%5;r(10+i*5,y,4,60+s*30-y,["#a33","#c93","#585","#46a","#ddd"][(i+s*2)%5])}}
+r(64,30,46,32,"#d9cba0");poly("#8a9a6a",[68,42],[84,34],[94,46],[82,56],[70,52]);disc(98,48,2,"#c33");win(114,22);
+r(62,112,94,7,"#7a5333");r(66,119,5,42,"#3a2517");r(146,119,5,42,"#3a2517");r(96,92,34,20,"#5a3a26");disc(105,102,6,"#c9b88a");r(114,97,12,3,"#222");r(124,104,3,3,Date.now()%900<450?"#3f3":"#163");r(127,78,1,14,"#aaa");r(72,104,14,8,"#e8e0c8");glow(142,100);r(141,100,3,12,"#888");r(136,92,13,9,"#e8b860")}
+function vignette(){let v=g.createRadialGradient&&g.createRadialGradient(80,115,55,80,115,150);if(!v)return;v.addColorStop(0,"#0000");v.addColorStop(1,"#000c");r(0,0,160,220,v)}
+function hatch(){r(6,172,42,26,"#3a2414");r(8,174,38,22,"#5a3a22");for(let x=18;x<46;x+=10)r(x,174,1,22,"#2a1a0c");disc(38,185,3,"#c9a24a");if(Date.now()%1400<700)r(8,196,38,1.5,"#ffd060");g.font="bold 6px monospace";g.fillStyle="#ffe08a";g.fillText("BODRUM",12,170)}
+const canSleep=()=>S.i>=S.end&&!cur.knock;
+function bed(){if(!canSleep()){$("text").textContent="Henüz uyku vakti değil, kapıda işin var. (Erken uyumak istersen buzdolabından bira iç.)";return}
+base=null;mode=null;cur={home:-1,zzz:Date.now()};beep(200,.1);show("Yatağa uzandın, gözlerin kapanıyor...",[]);clearTimeout(T);T=setTimeout(night,1800)}
+function zzz(){let e=(Date.now()-cur.zzz)/1800;r(0,0,160,220,`rgba(2,2,10,${Math.min(.92,e*1.1)})`);g.fillStyle="#cdd8ff";for(let i=0;i<3;i++){let q=(e*2+i*.33)%1;g.font=`bold ${8+i*5}px monospace`;g.fillText("Z",70+i*14+q*8,130-i*18-q*30)}}
+function bedTag(){if(!canSleep())return;let on=Date.now()%900<600;r(103,90,50,14,"#000c");r(103,103,50,1.5,on?"#ffe08a":"#6a5a30");g.font="bold 7px monospace";g.fillStyle=on?"#ffe08a":"#c9b896";g.fillText("💤 UYU",113,100)}
+// ── ölenler: siyah torbalar ──
+function kill(v){(S.bags||(S.bags=[])).push({n:P[v.id][0],r:v.r??0})}
+const bagsHere=()=>(S.bags||[]).filter(b=>b.r===loc).slice(0,4);
+function drawBags(){bagsHere().forEach((b,i)=>{let x=138-i*22;r(x-13,192,28,4,"#0007");disc(x-4,185,10,"#141416");disc(x+5,186,9,"#1b1b1f");r(x-12,184,26,11,"#141416");poly("#141416",[x-6,178],[x-2,168],[x+3,168],[x+7,178]);r(x-3,171,7,2,"#8a7a50");r(x-8,180,3,9,"#fff2");r(x+5,183,2,7,"#fff1")})}
+const bagAt=(x,y)=>bagsHere().find((b,i)=>Math.abs(x-(138-i*22))<12&&y>166&&y<197);
+function tapBag(b){let s=snap();const back=()=>{cur=s.cur;$("text").textContent=s.t;$("btns").replaceChildren(...s.b)};
+show(`Siyah bir torba. İçinde ${b.n} var.`,[["⚱ Bahçeye göm",()=>{S.bags.splice(S.bags.indexOf(b),1);store.set(S);back();$("text").textContent=`${b.n} artık bahçede, gölgede yatıyor.`}],["Bırak",back]])}
+const BAGT=["Allah rahmet eylesin... Adı neydi?","Yüzüm bembeyaz oldu, kusura bakma. Dürüst söylediğin için sağ ol.","Onu gömmemiz lazım. Gece serinleyince, bahçeye.","Demek bu kapının ardında da ölüm var. Yine de kalacağım."],BAGM=["Başınız sağ olsun. Hâlâ taze mi? Merak ettim sadece.","Güzel kokuyor. Affedersin. Üzücü yani.","Yazık. Öyle bekletmek israf... yani, ayıp."],FEDT=["Allah razı olsun... uzun zamandır doğru düzgün yemek görmemiştim.","Tadı biraz tuhaf ama aç insan seçmez. Sağ ol.","Sen yemiyor musun? ...Peki. Sağ ol."],FEDM=["Çok taze. Teşekkür ederim.","En sevdiğim. Nereden bildin?"];
+function askBag(v,go){let b=S.bags[0],n=P[v.id][0];loc=b.r;mode=null;base=null;cur={home:v.id,id:v.id,s:v.s||[]};const done=t=>{store.set(S);show(t,[["Devam",go]])};
+show(`${n} köşedeki siyah torbaya bakakaldı:\n“Bu... ne?”`,[["Ölen biri var: "+b.n,()=>{if(!v.m&&Math.random()<.15){S.in=S.in.filter(x=>x!==v);return done(`${n}: “Ben burada kalamam.” Kapıyı çarpıp gitti.`)}done(`${n}: “${pick(v.m?BAGM:BAGT)}”`)}],
+["Erzak. Gel, ye.",()=>{S.bags.splice(0,1);S.fed=(S.fed||0)+1;v.fed=1;S.food+=2;done(`“Erzak,” dedin. O bilmiyor, sen biliyorsun. Kalanı dolaba kaldırdın (+2 erzak).\n${n}: “${pick(v.m?FEDM:FEDT)}”`)}]])}
+function realize(){let v=S.in.find(x=>x.fed&&!x.m);if(!v||Math.random()>.3)return"";S.in=S.in.filter(x=>x!==v);return`\n\n${P[v.id][0]} o akşam ne yediğini anlamış. Sabah kapı ardına kadar açıktı.`}
+function tabs(knock){g.font="bold 6px monospace";ROOMS.forEach((n,i)=>{let x=i*32,c=S.in.filter(v=>v.r===i).length;r(x,200,32,20,i==loc?"#8a5a2c":"#17110c");r(x,200,32,1.5,"#c9a24a");r(x+31,201,1,19,"#000");g.fillStyle=i==loc?"#fff":"#c9b896";g.fillText(n,x+16-n.length*1.8,209);for(let k=0;k<c;k++)r(x+16-c*2.5+k*5,213,3,3,"#ffe08a");
+if(!i&&knock&&loc&&Date.now()%900<550){g.fillStyle="#ff6a3a";g.fillText("TAK!",x+8,198)}})}
+function home(id){place();hits=[];[salon,bedroom,kitchen,bathroom,study][loc]();
+let here=S.in.filter(v=>v.r===loc&&v.id!==id),n=here.length,s=loc?(n>2?.7:.9):.65,feet=loc?196:192;
+here.forEach((v,i)=>{let x=id>=0?[28,132,52,108][i%4]:loc?80+(i-(n-1)/2)*Math.min(46,100/n+8):[46,72,98,59,85][i%5],y=id>=0?188:feet,z=id>=0?.6:s;g.save();g.translate(x,y);g.scale(z,z);g.translate(-80,-183);person(v.id,P[v.id][1]=="k",0,0);g.restore();hits.push({v,x,w:20*z,top:y-124*z,bot:y})});
+if(id>=0){g.save();g.translate(80,212);g.scale(1.15,1.15);g.translate(-80,-183);person(id,P[id][1]=="k",0,0);g.restore()}
+if(!loc){r(24,174,112,9,"#7a5333");r(24,174,112,1.5,"#a57a4e");r(28,183,104,7,"#4d321e");r(30,190,6,30,"#3a2517");r(124,190,6,30,"#3a2517");r(42,166,8,8,"#c9c4b4");r(106,164,9,10,"#8a8f94");r(106,167,9,4,"#a33");
+let f=Math.sin(Date.now()/130);r(94,160,5,14,"#e6dcc0");r(95,154-f,3,6+f,"#ffb52e");glow(96,157)}
+if(loc==2)fridge();r(0,0,7,200,"#0006");r(153,0,7,200,"#0006");r(0,0,160,14,"#0005");drawBags();vignette();if(loc==4)hatch();if(loc==1)bedTag();tabs(cur.knock)}
+function fit(){if(typeof innerHeight!="number")return;let room=innerHeight-$("text").offsetHeight-$("btns").offsetHeight-26,w=Math.round(Math.min($("top").clientWidth*.72,Math.max(180,room-6)*8/11))+"px";if($("c").style.width!=w)$("c").style.width=w}
+function draw(){fit();g.setTransform(2,0,0,2,0,0);if($("title").style.display!="none")return titleArt();if(cur&&cur.fridge)return drawFridge();
+if(cur&&cur.son!=null)drawEnd();else if(cur&&cur.cel!=null)drawCellar();else if(cur&&cur.bw!=null)drawBack();else if(cur&&cur.win){outside(cur.win,cur.m||0);if(S&&S.day>10)variety(cur.m||0)}else if(cur&&cur.home!=null){home(cur.home);if(cur.zzz){zzz()}else if(cur.knock&&!loc)tak();if(mode!=null&&cur.s)inset(mode,cur.s.includes(mode))}else{yard();
+
+let id=cur==="p"?99:cur&&cur.id;if(id!=null&&!(cur.gone&&walk&&walk.out&&Date.now()-walk.t>2400)){let q=1,step=0;if(walk){let e=Math.min(1,(Date.now()-walk.t)/2500),moving=e<1&&(!cur.gone||walk.out);if(!cur.gone)q=.25+.75*e;else if(walk.out)q=1-.75*e;if(moving)step=Date.now()/130}
+g.save();g.translate(80,128+55*q);g.scale(q,q);g.translate(-80,-183);person(id,id!==99&&P[id][1]=="k",id===99,step);g.restore();}
+if(cur==="tek"){let e=Math.min(1,(Date.now()-(walk?walk.t:0))/2500);demon(.35+.65*e)}if(cur==="dead")demon(1.9);
+if(cur==="yet"){let e=.45+.55*Math.min(1,(Date.now()-walk.t)/2000);g.save();g.translate(80,185);g.scale(e,e);g.translate(-80,-185);suit(58);suit(104);g.restore()}
+if(cur&&cur!=="dead")peephole();
+if(mode!=null&&cur&&cur.s)inset(mode,cur.s.includes(mode));
+if(Date.now()<mad){r(0,0,160,220,"#f001");cv.style.transform=`translate(${rnd(5)-2}px,0)`}else cv.style.transform=""}
+if(!cur||cur.home!=null||cur.win)for(let i=0;i<900;i++)r(rnd(320)/2,rnd(440)/2,.5,.5,i%2?"#fff2":"#0005")}
+function sync(){let v=S.inv||(S.inv=[0,0,0]),n=()=>v[0]+v[1]+v[2];while(n()<S.food)v[rnd(3)]++;while(n()>S.food)v[v.indexOf(Math.max(...v))]--}
+function openFridge(){if(!S||!cur||cur.home==null||cur.zzz)return;sync();cur={fridge:{cur,mode,t:$("text").textContent,b:[...$("btns").children]}};mode=null;beep(200,.15);$("btns").replaceChildren();$("text").textContent="Buzdolabı açık. Yemek istediğin rafa dokun (günde 1 öğün). Bira içersen erken uyursun.\nEvdekiler gece 1’er porsiyon yer. Kapatmak için kapağa dokun."}
+function closeFridge(){let b=cur.fridge;cur=b.cur;mode=b.mode;$("text").textContent=b.t;$("btns").replaceChildren(...b.b)}
+function eat(i){sync();const say=t=>$("text").textContent=t;
+if(i==3){if(!S.beer)return say("Bira kalmadı.");S.beer--;S.i=S.end;S.bon=S.day+1;cur={home:-1};beep(140,.4);store.set(S);return show("Birayı içtin, gözlerin ağırlaştı. Bugün gelenlere kapı açılmayacak; erken uyuyacaksın.\n(Yarın 1 fazla kontrol hakkın var.)\n🛏 Yatak odasındaki yatağa dokun.",[])}
+if(S.ate==S.day)return say("Bugün öğününü yedin. Kalanı evdekilere sakla.");if(!S.inv[i])return say("Bu rafta bir şey kalmamış.");
+S.inv[i]--;S.food--;S.ate=S.day;let t;
+if(i==0){S.full=S.day+1;t="Konserveyi bitirdin. Tok karnına daha sabırlısın: yarın kapıda +1 soru."}
+if(i==1){let m=S.in.filter(x=>x.m);t="Sıcak çorba içini ısıttı, gözlerin kapanır gibi oldu... "+(m.length&&Math.random()<.5?`Rüyanda ${P[m[rnd(m.length)].id][0]} adlı kişinin gölgesi yoktu.`:"Aklına bir şey gelmedi.")}
+if(i==2){S.bon=S.day+1;t="Çikolata zihnini açtı: yarın 1 fazla kontrol hakkın var."}
+store.set(S);say(t);$("disp").textContent=`GÜN ${S.day}\nİçeride ${S.in.length}\nErzak ${S.food}`}
+function drawFridge(){r(0,0,160,220,"#2b1d12");r(4,4,124,212,"#c9ced0");r(10,10,112,200,"#e4f4f7");r(10,10,112,4,"#fffbe0");
+poly("#b8bfc2",[128,4],[158,16],[158,204],[128,216]);r(132,96,3,30,"#555");g.font="bold 8px monospace";g.fillStyle="#222";g.fillText("KAPAT",133,142);
+let n=[...S.inv,S.beer];["KONSERVE","ÇORBA","ÇİKOLATA","BİRA"].forEach((name,i)=>{let y=12+i*49;r(10,y+44,112,3,"#8fa8ae");
+for(let k=0;k<Math.min(6,n[i]);k++){let x=15+k*18;
+if(i==0){r(x,y+20,13,24,"#a9352c");r(x,y+28,13,8,"#eee");r(x,y+19,13,2,"#999")}
+if(i==1){r(x,y+28,14,16,"#d9d3c0");r(x+2,y+28,10,4,"#c9772f");r(x+4,y+19,1,6,"#aaa");r(x+9,y+21,1,5,"#aaa")}
+if(i==2){r(x,y+22,13,22,"#5a3420");r(x,y+32,13,12,"#8a2a5a");for(let j=0;j<2;j++)r(x+2+j*5,y+24,4,6,"#7a4a2c")}
+if(i==3){r(x+2,y+24,10,20,"#6a4a14");r(x+5,y+14,4,11,"#6a4a14");r(x+4,y+12,6,3,"#d9b23c");r(x+2,y+30,10,8,"#e8ddb0")}}
+g.fillStyle=n[i]?"#14333a":"#999";g.font="bold 8px monospace";g.fillText(name+" x"+n[i],13,y+10)})}
+cv.onclick=e=>{let x=e.offsetX/cv.clientWidth*160,y=e.offsetY/cv.clientHeight*220;
+if(cur&&cur.cel!=null)return tapDig(x,y);if(cur&&cur.fridge){if(x>=126)closeFridge();else{let i=Math.floor((y-12)/49);if(i>=0&&i<4)eat(i)}return}
+if(!S||!cur||cur.home==null)return;if(y>=200)return goRoom(Math.min(4,x/32|0));if(loc==4&&x<50&&y>164&&y<199)return openCellar();
+if(loc==2&&x<40&&y>76&&y<196)return openFridge();
+let hit=[...hits].reverse().find(q=>Math.abs(x-q.x)<q.w&&y>q.top&&y<q.bot);if(loc==1&&canSleep()&&x>100&&x<156&&y>86&&y<108)return bed();
+let bg=bagAt(x,y);if(bg)return tapBag(bg);
+if(hit&&S.in.includes(hit.v))return talkTo(hit.v);
+if(loc==1&&x>50&&y>104&&y<172)return bed();
+if(!loc&&x>6&&x<56&&y>22&&y<84){winBase=snap();beep(200,.1);return view(0)}if(loc==1&&x>92&&x<142&&y>22&&y<82){winBase=snap();return backWin()}
+if(!loc&&x>114&&x<156&&y>22&&y<150)door()};
+function titleArt(){const c=$("tc").getContext("2d"),b=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)},d=(x,y,a,f)=>{c.beginPath();c.arc(x,y,a,0,7);c.fillStyle=f;c.fill()},t=Date.now()/1000;
+b(0,0,120,120,"#120d0a");b(30,4,60,116,"#4b3322");b(36,12,48,44,"#3a2618");b(36,66,48,46,"#3a2618");b(76,64,8,4,"#c9a24a");b(28,117,64,3,Math.sin(t*9)>-.8?"#ffb52e":"#6a4a14");
+d(60,36,11,"#c9a24a");d(60,36,8,"#ffd9702a");d(60,36,8,"#1a0e06");if(t%5<3.6){d(60,36,5,"#e8e0d0");d(60+Math.sin(t)*2.5,36,2.5,"#900");d(60+Math.sin(t)*2.5,36,1.2,"#000")}
+for(let i=0;i<50;i++)b(Math.random()*120,Math.random()*120,1,1,"#fff2")}
+setInterval(draw,90);
+if(typeof requestAnimationFrame=="function")(function anim(){if(S&&cur&&cur.fp&&$("title").style.display=="none"){g.setTransform(2,0,0,2,0,0);drawFP()}requestAnimationFrame(anim)})();menu();
+</script></body></html>
